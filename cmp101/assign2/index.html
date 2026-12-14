@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CMP 101 - Assignment 2: PC Configuration Advisor</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <p><a href="../index.html">&larr; Back to ePortfolio</a></p>
+    <h1>PC Configuration Advisor</h1>
+    <hr>
+
+    <div class="instructions-box">
+        <h2>Purpose &amp; Instructions</h2>
+        <p>
+            Welcome to the <strong>PC Configuration Advisor</strong>. This interactive form collects your contact details,
+            estimated budget, primary usage, and hardware preferences to recommend a suitable PC build.
+        </p>
+        <p><strong>How to complete this form:</strong></p>
+        <ol class="instruction-list">
+            <li>Enter your <strong>Full Name</strong>, <strong>Email Address</strong>, and <strong>Budget (USD)</strong> in the textboxes.</li>
+            <li>Select <strong>one</strong> primary usage option using the radio buttons.</li>
+            <li>Check <strong>one or more</strong> priority features you want in your PC.</li>
+            <li>Choose your preferred CPU brand from the dropdown list.</li>
+            <li>Click <strong>Get PC Recommendation</strong> to submit your choices, or <strong>Reset Form</strong> to clear all fields.</li>
+        </ol>
+    </div>
+
+    <form id="pcAdvisorForm" action="#" method="post">
+        <fieldset>
+            <legend>1. User &amp; Budget Information</legend>
+
+            <div class="form-group">
+                <label for="fullName">Full Name:</label>
+                <input type="text" id="fullName" name="fullName" placeholder="e.g., Nguyen Van A">
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email Address:</label>
+                <input type="text" id="email" name="email" placeholder="e.g., student@example.com">
+            </div>
+
+            <div class="form-group">
+                <label for="budget">Estimated Budget (USD):</label>
+                <input type="text" id="budget" name="budget" placeholder="e.g., 1200">
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>2. Primary Usage (Select One)</legend>
+            <div class="option-list">
+                <label class="option-item">
+                    <input type="radio" name="primaryUsage" value="office">
+                    Office Work, Web Browsing &amp; Study
+                </label>
+                <label class="option-item">
+                    <input type="radio" name="primaryUsage" value="gaming">
+                    PC Gaming
+                </label>
+                <label class="option-item">
+                    <input type="radio" name="primaryUsage" value="creative">
+                    Graphic Design &amp; Video Editing
+                </label>
+                <label class="option-item">
+                    <input type="radio" name="primaryUsage" value="dev">
+                    Programming &amp; Software Development
+                </label>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>3. Priority Features (Select One or More)</legend>
+            <div class="option-list">
+                <label class="option-item">
+                    <input type="checkbox" name="features" value="quiet">
+                    Quiet Cooling System
+                </label>
+                <label class="option-item">
+                    <input type="checkbox" name="features" value="rgb">
+                    RGB Lighting &amp; Tempered Glass Case
+                </label>
+                <label class="option-item">
+                    <input type="checkbox" name="features" value="compact">
+                    Compact / Small Form Factor
+                </label>
+                <label class="option-item">
+                    <input type="checkbox" name="features" value="storage">
+                    High Storage Capacity (1TB+ NVMe SSD)
+                </label>
+                <label class="option-item">
+                    <input type="checkbox" name="features" value="wifi">
+                    Built-in Wi-Fi &amp; Bluetooth
+                </label>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>4. Hardware Preference</legend>
+            <div class="form-group">
+                <label for="cpuBrand">Preferred CPU Brand:</label>
+                <select id="cpuBrand" name="cpuBrand">
+                    <option value="">-- Please choose an option --</option>
+                    <option value="any">No Preference (Best Value)</option>
+                    <option value="intel">Intel Core</option>
+                    <option value="amd">AMD Ryzen</option>
+                </select>
+            </div>
+        </fieldset>
+
+        <div class="button-group">
+            <button type="button" id="adviseBtn" class="btn-primary">Get PC Recommendation</button>
+            <button type="reset" id="resetBtn" class="btn-reset">Reset Form</button>
+        </div>
+    </form>
+
+    <div id="errorMessages" class="error-box" aria-live="polite" hidden></div>
+    <div id="resultOutput" class="result-box" aria-live="polite" hidden></div>
+</body>
+</html>
