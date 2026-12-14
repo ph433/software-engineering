@@ -220,3 +220,24 @@ select:focus {
     padding-left: 22px;
     margin-bottom: 8px;
 }
+
+.flowchart-section {
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    padding: 20px;
+    border-radius: 6px;
+    margin-top: 24px;
+    margin-bottom: 24px;
+}
+
+.flowchart-img {
+    width: 100%;
+    max-width: 820px;
+    height: auto;
+    float: none;
+    display: block;
+    margin: 16px auto 0;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    background-color: #ffffff;
+}
