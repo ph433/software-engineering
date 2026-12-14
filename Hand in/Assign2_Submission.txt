@@ -1,0 +1,9 @@
+Name: Trương Hoàng Phương (Tom)
+ID: 25800601299
+
+1. Link to Assignment on Server:
+- ePortfolio: http://183.91.19.84/~25800601299/cmp101/index.html
+- Assignment 2: http://183.91.19.84/~25800601299/cmp101/assign2/index.html
+
+2. Links to External Internet Resources Used:
+- None (All HTML, CSS, JavaScript, and the structured flowchart SVG were created specifically for this assignment without external internet images or libraries).
