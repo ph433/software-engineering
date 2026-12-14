@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CMP 101 - Assignment 2: PC Configuration Advisor</title>
+    <link rel="stylesheet" href="../style.css">
+    <script>
+        function handleAdvisorSubmit() {
+            var fullName = document.getElementById("fullName").value.trim();
+            var email = document.getElementById("email").value.trim();
+            var budgetRaw = document.getElementById("budget").value.trim();
+            var cpuBrand = document.getElementById("cpuBrand").value;
+
+            var usageRadios = document.getElementsByName("primaryUsage");
+            var primaryUsage = "";
+            for (var i = 0; i < usageRadios.length; i++) {
+                if (usageRadios[i].checked) {
+                    primaryUsage = usageRadios[i].value;
+                    break;
+                }
+            }
+
+            var featureBoxes = document.getElementsByName("features");
+            var selectedFeatures = [];
+            for (var j = 0; j < featureBoxes.length; j++) {
+                if (featureBoxes[j].checked) {
+                    selectedFeatures.push(featureBoxes[j].value);
+                }
+            }
+
+            var errors = [];
+            var emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            var budgetRegex = /^\d+(\.\d{1,2})?$/;
+
+            if (fullName === "") {
+                errors.push("Please enter your Full Name.");
+            }
+
+            if (!emailRegex.test(email)) {
+                errors.push("Please enter a valid Email Address (e.g., student@example.com).");
+            }
+
+            var budgetNum = 0;
+            if (!budgetRegex.test(budgetRaw)) {
+                errors.push("Please enter a valid numeric Budget in USD (e.g., 1200).");
+            } else {
+                budgetNum = parseFloat(budgetRaw);
+                if (budgetNum < 300 || budgetNum > 10000) {
+                    errors.push("Estimated Budget must be between $300 and $10,000 USD.");
+                }
+            }
+
+            if (primaryUsage === "") {
+                errors.push("Please select one Primary Usage option.");
+            }
+
+            if (selectedFeatures.length === 0) {
+                errors.push("Please check at least one Priority Feature.");
+            }
+
+            if (cpuBrand === "") {
+                errors.push("Please choose a Preferred CPU Brand from the dropdown.");
+            }
+
+            var errorBox = document.getElementById("errorMessages");
+            var resultBox = document.getElementById("resultOutput");
+
+            if (errors.length > 0) {
+                resultBox.hidden = true;
+                resultBox.innerHTML = "";
+                showErrors(errorBox, errors);
+                return;
+            }
+
+            errorBox.hidden = true;
+            errorBox.innerHTML = "";
+            processRecommendation(fullName, email, budgetNum, primaryUsage, selectedFeatures, cpuBrand);
+        }
+
+        function showErrors(errorBox, errors) {
+            errorBox.innerHTML = "";
+            var heading = document.createElement("h3");
+            heading.textContent = "Please fix the following issues:";
+            errorBox.appendChild(heading);
+
+            var list = document.createElement("ul");
+            for (var i = 0; i < errors.length; i++) {
+                var item = document.createElement("li");
+                item.textContent = errors[i];
+                list.appendChild(item);
+            }
+            errorBox.appendChild(list);
+            errorBox.hidden = false;
+        }
+
+        function processRecommendation(fullName, email, budget, primaryUsage, selectedFeatures, cpuBrand) {
+            var tierIndex = 0;
+            var tierName = "";
+
+            if (budget < 700) {
+                tierIndex = 0;
+                tierName = "Entry-Level";
+            } else if (budget < 1300) {
+                tierIndex = 1;
+                tierName = "Mid-Range";
+            } else if (budget < 2200) {
+                tierIndex = 2;
+                tierName = "High-Performance";
+            } else {
+                tierIndex = 3;
+                tierName = "Enthusiast";
+            }
+
+            var usageLabel = "";
+            var gpuAdvice = "";
+            var ramAdvice = "";
+            var allocationNote = "";
+
+            switch (primaryUsage) {
+                case "office":
+                    usageLabel = "Office Work, Web Browsing & Study";
+                    gpuAdvice = (tierIndex === 0) ? "Integrated Graphics" : "Integrated or Entry Dedicated GPU";
+                    ramAdvice = (tierIndex === 0) ? "8GB DDR4/DDR5" : "16GB DDR4/DDR5";
+                    allocationNote = "Focus budget on a fast NVMe SSD, reliable power supply, and quiet ergonomics.";
+                    break;
+                case "gaming":
+                    usageLabel = "PC Gaming";
+                    var gamingGpus = ["RX 6600 / RTX 3050", "RTX 4060 / RX 7700 XT", "RTX 4070 Super / RX 7800 XT", "RTX 4080 Super / RTX 4090"];
+                    gpuAdvice = gamingGpus[tierIndex];
+                    ramAdvice = (tierIndex >= 2) ? "32GB DDR5" : "16GB DDR4/DDR5";
+                    allocationNote = "Allocate ~40–45% of your budget to the GPU for smooth frame rates.";
+                    break;
+                case "creative":
+                    usageLabel = "Graphic Design & Video Editing";
+                    var creativeGpus = ["RTX 3050 (6GB/8GB)", "RTX 4060 Ti (16GB)", "RTX 4070 Ti Super (16GB)", "RTX 4080 Super / RTX 4090"];
+                    gpuAdvice = creativeGpus[tierIndex];
+                    ramAdvice = (tierIndex >= 2) ? "64GB DDR5" : "32GB DDR4/DDR5";
+                    allocationNote = "Prioritize VRAM, fast scratch SSDs, and multi-core rendering performance.";
+                    break;
+                case "dev":
+                    usageLabel = "Programming & Software Development";
+                    gpuAdvice = (tierIndex >= 2) ? "RTX 4060 / RTX 4070 (great for local AI/ML)" : "Integrated Graphics or Entry GPU";
+                    ramAdvice = (tierIndex >= 1) ? "32GB DDR5" : "16GB DDR4/DDR5";
+                    allocationNote = "Prioritize CPU threads and RAM capacity for IDEs, Docker containers, and VMs.";
+                    break;
+            }
+
+            var cpuAdvice = "";
+            switch (cpuBrand) {
+                case "intel":
+                    var intelCpus = ["Intel Core i3-14100", "Intel Core i5-14400 / 14600K", "Intel Core i7-14700K", "Intel Core i9-14900K / Core Ultra 9"];
+                    cpuAdvice = intelCpus[tierIndex];
+                    break;
+                case "amd":
+                    var amdCpus = ["AMD Ryzen 5 5500 / 7500F", "AMD Ryzen 5 7600", "AMD Ryzen 7 7700X / 7800X3D", "AMD Ryzen 9 7950X / 9950X"];
+                    cpuAdvice = amdCpus[tierIndex];
+                    break;
+                case "any":
+                    var bestValueCpus = ["AMD Ryzen 5 5500 (Best Value)", "AMD Ryzen 5 7600 (Best Value)", "AMD Ryzen 7 7800X3D / Intel i7-14700K", "AMD Ryzen 9 9950X / Intel Core i9"];
+                    cpuAdvice = bestValueCpus[tierIndex];
+                    break;
+            }
+
+            var featureNotes = [];
+            for (var k = 0; k < selectedFeatures.length; k++) {
+                switch (selectedFeatures[k]) {
+                    case "quiet":
+                        featureNotes.push("Quiet Cooling: Choose a tower air cooler (e.g., 120mm/140mm PWM fans) and a sound-dampened case.");
+                        break;
+                    case "rgb":
+                        featureNotes.push("RGB Lighting: Pick an ARGB-compatible motherboard and tempered glass ATX/mATX case.");
+                        break;
+                    case "compact":
+                        featureNotes.push("Compact Size: Use a Micro-ATX or Mini-ITX case and verify GPU length clearance.");
+                        break;
+                    case "storage":
+                        featureNotes.push("High Storage: Install at least a 1TB–2TB PCIe 4.0 NVMe SSD.");
+                        break;
+                    case "wifi":
+                        featureNotes.push("Wireless Connectivity: Select a motherboard with built-in Wi-Fi 6/6E and Bluetooth 5.3.");
+                        break;
+                }
+            }
+
+            var resultBox = document.getElementById("resultOutput");
+            resultBox.innerHTML = "";
+
+            var title = document.createElement("h2");
+            title.textContent = "Recommended PC Build (" + tierName + " — $" + budget.toFixed(2) + ")";
+            resultBox.appendChild(title);
+
+            var summary = document.createElement("p");
+            summary.textContent = "Prepared for " + fullName + " (" + email + ") | Primary Usage: " + usageLabel;
+            resultBox.appendChild(summary);
+
+            var specList = document.createElement("ul");
+            var specs = [
+                "Processor (CPU): " + cpuAdvice,
+                "Graphics (GPU): " + gpuAdvice,
+                "Memory (RAM): " + ramAdvice,
+                "Budget Strategy: " + allocationNote
+            ];
+            for (var s = 0; s < specs.length; s++) {
+                var li = document.createElement("li");
+                li.textContent = specs[s];
+                specList.appendChild(li);
+            }
+            resultBox.appendChild(specList);
+
+            var featureHeading = document.createElement("h3");
+            featureHeading.textContent = "Tailored Feature Notes (" + featureNotes.length + " selected):";
+            resultBox.appendChild(featureHeading);
+
+            var featureList = document.createElement("ul");
+            for (var f = 0; f < featureNotes.length; f++) {
+                var fLi = document.createElement("li");
+                fLi.textContent = featureNotes[f];
+                featureList.appendChild(fLi);
+            }
+            resultBox.appendChild(featureList);
+
+            resultBox.hidden = false;
+        }
+
+        function resetFeedback() {
+            var errorBox = document.getElementById("errorMessages");
+            var resultBox = document.getElementById("resultOutput");
+            errorBox.hidden = true;
+            errorBox.innerHTML = "";
+            resultBox.hidden = true;
+            resultBox.innerHTML = "";
+        }
+    </script>
+</head>
+<body>
+    <p><a href="../index.html">&larr; Back to ePortfolio</a></p>
+    <h1>PC Configuration Advisor</h1>
+    <hr>
+
+    <div class="instructions-box">
+        <h2>Purpose &amp; Instructions</h2>
+        <p>
+            Welcome to the <strong>PC Configuration Advisor</strong>. This interactive form collects your contact details,
+            estimated budget, primary usage, and hardware preferences to recommend a suitable PC build.
+        </p>
+        <p><strong>How to complete this form:</strong></p>
+        <ol class="instruction-list">
+            <li>Enter your <strong>Full Name</strong>, <strong>Email Address</strong>, and <strong>Budget (USD)</strong> in the textboxes.</li>
+            <li>Select <strong>one</strong> primary usage option using the radio buttons.</li>
+            <li>Check <strong>one or more</strong> priority features you want in your PC.</li>
+            <li>Choose your preferred CPU brand from the dropdown list.</li>
+            <li>Click <strong>Get PC Recommendation</strong> to submit your choices, or <strong>Reset Form</strong> to clear all fields.</li>
+        </ol>
+    </div>
+
+    <form id="pcAdvisorForm" action="#" method="post">
+        <fieldset>
+            <legend>1. User &amp; Budget Information</legend>
+
+            <div class="form-group">
+                <label for="fullName">Full Name:</label>
+                <input type="text" id="fullName" name="fullName" placeholder="e.g., Nguyen Van A">
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email Address:</label>
+                <input type="text" id="email" name="email" placeholder="e.g., student@example.com">
+            </div>
+
+            <div class="form-group">
+                <label for="budget">Estimated Budget (USD):</label>
+                <input type="text" id="budget" name="budget" placeholder="e.g., 1200">
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>2. Primary Usage (Select One)</legend>
+            <div class="option-list">
+                <label class="option-item">
+                    <input type="radio" name="primaryUsage" value="office">
+                    Office Work, Web Browsing &amp; Study
+                </label>
+                <label class="option-item">
+                    <input type="radio" name="primaryUsage" value="gaming">
+                    PC Gaming
+                </label>
+                <label class="option-item">
+                    <input type="radio" name="primaryUsage" value="creative">
+                    Graphic Design &amp; Video Editing
+                </label>
+                <label class="option-item">
+                    <input type="radio" name="primaryUsage" value="dev">
+                    Programming &amp; Software Development
+                </label>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>3. Priority Features (Select One or More)</legend>
+            <div class="option-list">
+                <label class="option-item">
+                    <input type="checkbox" name="features" value="quiet">
+                    Quiet Cooling System
+                </label>
+                <label class="option-item">
+                    <input type="checkbox" name="features" value="rgb">
+                    RGB Lighting &amp; Tempered Glass Case
+                </label>
+                <label class="option-item">
+                    <input type="checkbox" name="features" value="compact">
+                    Compact / Small Form Factor
+                </label>
+                <label class="option-item">
+                    <input type="checkbox" name="features" value="storage">
+                    High Storage Capacity (1TB+ NVMe SSD)
+                </label>
+                <label class="option-item">
+                    <input type="checkbox" name="features" value="wifi">
+                    Built-in Wi-Fi &amp; Bluetooth
+                </label>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>4. Hardware Preference</legend>
+            <div class="form-group">
+                <label for="cpuBrand">Preferred CPU Brand:</label>
+                <select id="cpuBrand" name="cpuBrand">
+                    <option value="">-- Please choose an option --</option>
+                    <option value="any">No Preference (Best Value)</option>
+                    <option value="intel">Intel Core</option>
+                    <option value="amd">AMD Ryzen</option>
+                </select>
+            </div>
+        </fieldset>
+
+        <div class="button-group">
+            <button type="button" id="adviseBtn" class="btn-primary" onclick="handleAdvisorSubmit()">Get PC Recommendation</button>
+            <button type="reset" id="resetBtn" class="btn-reset" onclick="resetFeedback()">Reset Form</button>
+        </div>
+    </form>
+
+    <div id="errorMessages" class="error-box" aria-live="polite" hidden></div>
+    <div id="resultOutput" class="result-box" aria-live="polite" hidden></div>
+
+    <hr>
+    <section class="flowchart-section">
+        <h2>Program Logic Flowchart</h2>
+        <p>
+            The structured flowchart below traces the exact validation rules, regular expressions,
+            and decision control structures (<code>if-else</code> and <code>switch</code>) implemented in this page.
+        </p>
+        <p>
+            <a href="images/flowchart.svg" target="_blank">Open Full-Size Flowchart in New Tab &rarr;</a>
+        </p>
+        <img src="images/flowchart.svg" alt="Structured flowchart illustrating the PC Configuration Advisor validation and decision logic" class="flowchart-img">
+    </section>
+</body>
+</html>
