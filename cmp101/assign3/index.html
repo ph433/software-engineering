@@ -8,24 +8,6 @@
     <script src="statistics.js"></script>
     <script>
         /**
-         * Formats a numeric statistic rounded to two decimal places.
-         * Normalizes -0.00 to 0.00 and returns "N/A" for undefined results.
-         *
-         * @param {number} value - Raw numeric statistic.
-         * @returns {string} Formatted output string.
-         */
-        function formatTwoDecimals(value) {
-            if (typeof value !== "number" || isNaN(value) || !isFinite(value)) {
-                return "N/A";
-            }
-            var rounded = value.toFixed(2);
-            if (rounded === "-0.00") {
-                return "0.00";
-            }
-            return rounded;
-        }
-
-        /**
          * Formats the array returned by findMode(array) with every modal value
          * rounded to two decimal places, or "No mode" when no value repeats.
          *
@@ -82,15 +64,15 @@
 
             // Invoke all 13 procedures from statistics.js
             var n = findN(numbers);
-            var sum = findSum(numbers);
-            var mean = findMean(numbers);
+            var sum = findSum(numbers, true);
+            var mean = findMean(numbers, true);
             var median = findMedian(numbers);
             var mode = findMode(numbers);
             var max = findMax(numbers);
             var min = findMin(numbers);
             var range = findRange(numbers);
             var iqr = findInterquartileRange(numbers);
-            var variance = findVariance(numbers);
+            var variance = findVariance(numbers, true);
             var stdDev = findStandardDeviation(numbers);
             var skewness = findSkewness(numbers);
             var kurtosis = findKurtosis(numbers);

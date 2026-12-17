@@ -7,14 +7,6 @@
     <link rel="stylesheet" href="../style.css">
     <script src="statistics.js"></script>
     <script>
-        function formatTwoDecimals(value) {
-            if (typeof value !== "number" || isNaN(value) || !isFinite(value)) {
-                return "N/A";
-            }
-            var rounded = value.toFixed(2);
-            return (rounded === "-0.00") ? "0.00" : rounded;
-        }
-
         function formatModeOutput(modes) {
             if (!Array.isArray(modes) || modes.length === 0) {
                 return "No mode";
@@ -32,6 +24,12 @@
          * 78 function checks and confirming input arrays are never mutated.
          */
         function runLiveUnitVerification() {
+            var bodies = document.querySelectorAll(".test-table tbody");
+            function showStatus(cell, passed) {
+                var badge = cell.querySelector("span");
+                badge.textContent = passed ? "PASS" : "FAIL";
+                badge.className = passed ? "badge-pass" : "badge-fail";
+            }
             var suite = [
                 {
                     id: "A",
@@ -99,15 +97,15 @@
 
                 var actual = {
                     N: formatTwoDecimals(findN(item.data)),
-                    Sum: formatTwoDecimals(findSum(item.data)),
-                    Mean: formatTwoDecimals(findMean(item.data)),
+                    Sum: formatTwoDecimals(findSum(item.data, true)),
+                    Mean: formatTwoDecimals(findMean(item.data, true)),
                     Median: formatTwoDecimals(findMedian(item.data)),
                     Mode: formatModeOutput(findMode(item.data)),
                     Max: formatTwoDecimals(findMax(item.data)),
                     Min: formatTwoDecimals(findMin(item.data)),
                     Range: formatTwoDecimals(findRange(item.data)),
                     IQR: formatTwoDecimals(findInterquartileRange(item.data)),
-                    Var: formatTwoDecimals(findVariance(item.data)),
+                    Var: formatTwoDecimals(findVariance(item.data, true)),
                     SD: formatTwoDecimals(findStandardDeviation(item.data)),
                     Skew: formatTwoDecimals(findSkewness(item.data)),
                     Kurt: formatTwoDecimals(findKurtosis(item.data))
@@ -117,14 +115,27 @@
                     allImmutable = false;
                 }
 
-                var keys = Object.keys(item.expected);
+                // The primary tables follow the function order in actual.
+                var keys = Object.keys(actual);
+                var matched = 0;
                 for (var k = 0; k < keys.length; k++) {
                     var key = keys[k];
-                    totalChecks++;
-                    if (actual[key] === item.expected[key]) {
-                        passedChecks++;
+                    var ok = actual[key] === item.expected[key];
+                    if (i < 3) {
+                        var cells = bodies[i].rows[k].cells;
+                        ok = ok && cells[1].textContent.trim() === actual[key];
+                        cells[2].textContent = actual[key];
+                        showStatus(cells[3], ok);
                     }
+                    if (ok) matched++;
                 }
+                if (i >= 3) {
+                    var summary = bodies[3].rows[i - 3].cells;
+                    summary[2].textContent = matched + " / " + keys.length + " matched";
+                    showStatus(summary[3], matched === keys.length);
+                }
+                totalChecks += keys.length;
+                passedChecks += matched;
             }
 
             var banner = document.getElementById("liveVerificationBanner");
@@ -168,7 +179,7 @@
             <li><strong>Sample Variance &amp; Sample Standard Deviation:</strong> Divide sum of squared deviations by <code>N - 1</code>, matching spreadsheet <code>VAR.S</code> and <code>STDEV.S</code>. Return <code>N/A</code> when <code>N &lt; 2</code>.</li>
             <li><strong>Sample Skewness:</strong> Adjusted Fisher-Pearson sample skewness <code>[N / ((N - 1)(N - 2))] &middot; &Sigma;((x<sub>i</sub> - x&#772;) / s)<sup>3</sup></code>, matching spreadsheet <code>SKEW</code>. Returns <code>N/A</code> when <code>N &lt; 3</code> or <code>s = 0</code>.</li>
             <li><strong>Sample Kurtosis (Excess):</strong> Sample excess kurtosis <code>{[N(N + 1)] / [(N - 1)(N - 2)(N - 3)]} &middot; &Sigma;((x<sub>i</sub> - x&#772;) / s)<sup>4</sup> - [3(N - 1)<sup>2</sup> / ((N - 2)(N - 3))]</code> (normal distribution = 0), matching spreadsheet <code>KURT</code>. Returns <code>N/A</code> when <code>N &lt; 4</code> or <code>s = 0</code>.</li>
-            <li><strong>Rounding:</strong> Full floating-point precision is preserved in every intermediate library call; display values are rounded to <strong>two decimal places</strong> (<code>toFixed(2)</code>) at presentation time.</li>
+            <li><strong>Rounding:</strong> Sum, mean and sample variance use exact integer arithmetic for safe integer inputs. Numeric outputs are rounded to <strong>two decimal places</strong> for display.</li>
         </ul>
     </div>
 

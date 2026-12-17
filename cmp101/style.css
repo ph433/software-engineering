@@ -364,15 +364,25 @@ input[type="text"].output-field:focus {
     margin-bottom: 0;
 }
 
-.badge-pass {
+.badge-pass,
+.badge-fail {
     display: inline-block;
     padding: 2px 8px;
     border-radius: 999px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.badge-pass {
     background-color: #dcfce7;
     color: #166534;
     border: 1px solid #86efac;
-    font-size: 12px;
-    font-weight: bold;
+}
+
+.badge-fail {
+    background-color: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fca5a5;
 }
 
 @media (max-width: 640px) {

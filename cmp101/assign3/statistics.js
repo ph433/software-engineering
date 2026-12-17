@@ -44,9 +44,15 @@ function copyAndSortAscending(array) {
  */
 function sumStandardizedDeviations(array, mean, sd, power) {
     var n = findN(array);
+    var sum = findSum(array, true);
+    var count = BigInt(n);
     var total = 0;
     for (var i = 0; i < n; i++) {
-        var z = (array[i] - mean) / sd;
+        // Subtract before converting to Number to preserve small differences.
+        var diff = typeof sum === "bigint"
+            ? Number(count * BigInt(array[i]) - sum) / n
+            : array[i] - mean;
+        var z = diff / sd;
         total += Math.pow(z, power);
     }
     return total;
@@ -69,10 +75,16 @@ function findN(array) {
  * Computes the summation of all numeric values in the array.
  *
  * @param {number[]} array - Array of numeric values.
- * @returns {number} Sum of all elements (0 for an empty array).
+ * @param {boolean} [exact] - Request a BigInt for safe integer inputs.
+ * @returns {number|bigint} Sum of all elements (0 for an empty array).
  */
-function findSum(array) {
+function findSum(array, exact = false) {
     var n = findN(array);
+    if (n && array.every(Number.isSafeInteger)) {
+        var total = 0n;
+        for (var j = 0; j < n; j++) total += BigInt(array[j]);
+        return exact ? total : Number(total);
+    }
     var sum = 0;
     for (var i = 0; i < n; i++) {
         sum += array[i];
@@ -85,14 +97,19 @@ function findSum(array) {
  * Reuses findN and findSum.
  *
  * @param {number[]} array - Array of numeric values.
- * @returns {number} Arithmetic mean, or NaN if the array is empty.
+ * @param {boolean} [exact] - Keep integer arithmetic until display.
+ * @returns {number|Object} Mean, exact fraction, or NaN for an empty array.
  */
-function findMean(array) {
+function findMean(array, exact = false) {
     var n = findN(array);
     if (n === 0) {
         return NaN;
     }
-    return findSum(array) / n;
+    var sum = findSum(array, true);
+    if (typeof sum !== "bigint") return sum / n;
+    var count = BigInt(n);
+    if (exact) return { numerator: sum, denominator: count };
+    return Number(sum / count) + Number(sum % count) / n;
 }
 
 /**
@@ -113,7 +130,13 @@ function findMedian(array) {
     if (n % 2 === 1) {
         return sorted[mid];
     }
-    return (sorted[mid - 1] + sorted[mid]) / 2;
+    var left = sorted[mid - 1];
+    var right = sorted[mid];
+    if (Number.isSafeInteger(left) && Number.isSafeInteger(right)) {
+        var pairSum = BigInt(left) + BigInt(right);
+        return Number(pairSum / 2n) + Number(pairSum % 2n) / 2;
+    }
+    return (left + right) / 2;
 }
 
 /**
@@ -258,15 +281,30 @@ function findInterquartileRange(array) {
 
 /**
  * Computes the sample variance: s^2 = (1 / (N - 1)) * sum((x_i - mean)^2).
- * Matches spreadsheet VAR.S. Reuses findN and findMean.
+ * Matches VAR.S. Uses findN, findSum and the findMean fallback.
  *
  * @param {number[]} array - Array of numeric values.
- * @returns {number} Sample variance, or NaN if N < 2.
+ * @param {boolean} [exact] - Keep integer arithmetic until display.
+ * @returns {number|Object} Sample variance, exact fraction, or NaN if N < 2.
  */
-function findVariance(array) {
+function findVariance(array, exact = false) {
     var n = findN(array);
     if (n < 2) {
         return NaN;
+    }
+
+    var sum = findSum(array, true);
+    if (typeof sum === "bigint") {
+        var count = BigInt(n);
+        var squares = 0n;
+        for (var j = 0; j < n; j++) {
+            var x = BigInt(array[j]);
+            squares += x * x;
+        }
+        var num = count * squares - sum * sum;
+        var den = count * (count - 1n);
+        if (exact) return { numerator: num, denominator: den };
+        return Number(num) / Number(den);
     }
 
     var mean = findMean(array);
@@ -345,6 +383,25 @@ function findKurtosis(array) {
     return term1 - term2;
 }
 
+// Shared by the calculator and the live tests. Round ties away from zero.
+function formatTwoDecimals(value) {
+    if (typeof value === "bigint") return String(value) + ".00";
+    if (value && typeof value.numerator === "bigint") {
+        var num = value.numerator;
+        var den = value.denominator;
+        var magnitude = num < 0n ? -num : num;
+        var cents = (magnitude * 100n + den / 2n) / den;
+        var sign = num < 0n && cents !== 0n ? "-" : "";
+        return sign + String(cents / 100n) + "." +
+            String(cents % 100n).padStart(2, "0");
+    }
+    if (!Number.isFinite(value)) return "N/A";
+    var result = value.toLocaleString("en-US", {
+        useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 2
+    });
+    return result === "-0.00" ? "0.00" : result;
+}
+
 if (typeof module !== "undefined" && module.exports) {
     module.exports = {
         findN: findN,
@@ -359,6 +416,7 @@ if (typeof module !== "undefined" && module.exports) {
         findVariance: findVariance,
         findStandardDeviation: findStandardDeviation,
         findSkewness: findSkewness,
-        findKurtosis: findKurtosis
+        findKurtosis: findKurtosis,
+        formatTwoDecimals: formatTwoDecimals
     };
 }
