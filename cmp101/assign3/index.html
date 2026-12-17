@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CMP 101 - Assignment 3: Descriptive Statistics Calculator</title>
+    <link rel="stylesheet" href="../style.css">
+    <script src="statistics.js"></script>
+    <script>
+        /**
+         * Formats a numeric statistic rounded to two decimal places.
+         * Normalizes -0.00 to 0.00 and returns a readable label for undefined
+         * boundary results (NaN / non-finite).
+         *
+         * @param {number} value - Raw numeric statistic.
+         * @param {string} [undefinedNote] - Optional explanation when undefined.
+         * @returns {string} Formatted output string.
+         */
+        function formatTwoDecimals(value, undefinedNote) {
+            if (typeof value !== "number" || isNaN(value) || !isFinite(value)) {
+                return undefinedNote ? "N/A (" + undefinedNote + ")" : "N/A";
+            }
+            var rounded = value.toFixed(2);
+            if (rounded === "-0.00") {
+                return "0.00";
+            }
+            return rounded;
+        }
+
+        /**
+         * Formats the array returned by findMode(array) with every modal value
+         * rounded to two decimal places, or "No mode" when no value repeats.
+         *
+         * @param {number[]} modes - Sorted array of modal values.
+         * @returns {string} Formatted mode output.
+         */
+        function formatModeOutput(modes) {
+            if (!Array.isArray(modes) || modes.length === 0) {
+                return "No mode";
+            }
+            var formatted = [];
+            for (var i = 0; i < modes.length; i++) {
+                formatted.push(formatTwoDecimals(modes[i]));
+            }
+            return formatted.join(", ");
+        }
+
+        /**
+         * Captures the list of numbers from the textarea, parses them into a
+         * numeric array, invokes every procedure in statistics.js, and presents
+         * all outputs rounded to two decimal places inside the form.
+         */
+        function calculateStatistics() {
+            var rawInput = document.getElementById("numberInput").value.trim();
+            var statusBox = document.getElementById("statusNotice");
+
+            if (rawInput === "") {
+                clearStatisticsOutputs();
+                statusBox.textContent = "Please enter at least one integer in the dataset textarea before calculating.";
+                statusBox.hidden = false;
+                return;
+            }
+
+            var tokens = rawInput.split(/[\s,;]+/);
+            var numbers = [];
+            for (var i = 0; i < tokens.length; i++) {
+                if (tokens[i] !== "") {
+                    var parsed = Number(tokens[i]);
+                    if (!isNaN(parsed)) {
+                        numbers.push(parsed);
+                    }
+                }
+            }
+
+            if (numbers.length === 0) {
+                clearStatisticsOutputs();
+                statusBox.textContent = "No numeric values were found in the input. Please enter integers separated by spaces, commas, or new lines.";
+                statusBox.hidden = false;
+                return;
+            }
+
+            statusBox.hidden = true;
+            statusBox.textContent = "";
+
+            // Invoke all 13 procedures from statistics.js
+            var n = findN(numbers);
+            var sum = findSum(numbers);
+            var mean = findMean(numbers);
+            var median = findMedian(numbers);
+            var mode = findMode(numbers);
+            var max = findMax(numbers);
+            var min = findMin(numbers);
+            var range = findRange(numbers);
+            var iqr = findInterquartileRange(numbers);
+            var variance = findVariance(numbers);
+            var stdDev = findStandardDeviation(numbers);
+            var skewness = findSkewness(numbers);
+            var kurtosis = findKurtosis(numbers);
+
+            // Present all outputs rounded to two decimal places
+            document.getElementById("outN").value = formatTwoDecimals(n);
+            document.getElementById("outSum").value = formatTwoDecimals(sum);
+            document.getElementById("outMean").value = formatTwoDecimals(mean);
+            document.getElementById("outMedian").value = formatTwoDecimals(median);
+            document.getElementById("outMode").value = formatModeOutput(mode);
+            document.getElementById("outMin").value = formatTwoDecimals(min);
+            document.getElementById("outMax").value = formatTwoDecimals(max);
+            document.getElementById("outRange").value = formatTwoDecimals(range);
+            document.getElementById("outIQR").value = formatTwoDecimals(iqr, "Requires N >= 2");
+            document.getElementById("outVariance").value = formatTwoDecimals(variance, "Requires N >= 2");
+            document.getElementById("outStdDev").value = formatTwoDecimals(stdDev, "Requires N >= 2");
+            document.getElementById("outSkewness").value = formatTwoDecimals(skewness, "Requires N >= 3 and SD > 0");
+            document.getElementById("outKurtosis").value = formatTwoDecimals(kurtosis, "Requires N >= 4 and SD > 0");
+        }
+
+        /**
+         * Clears all calculated output fields and hides any status message.
+         */
+        function clearStatisticsOutputs() {
+            var outputIds = [
+                "outN", "outSum", "outMean", "outMedian", "outMode",
+                "outMin", "outMax", "outRange", "outIQR",
+                "outVariance", "outStdDev", "outSkewness", "outKurtosis"
+            ];
+            for (var i = 0; i < outputIds.length; i++) {
+                document.getElementById(outputIds[i]).value = "";
+            }
+            var statusBox = document.getElementById("statusNotice");
+            statusBox.hidden = true;
+            statusBox.textContent = "";
+        }
+
+        /**
+         * Loads one of the three unit-testing datasets into the textarea and
+         * immediately computes its statistics for convenient verification.
+         *
+         * @param {number} presetNumber - Dataset identifier (1, 2, or 3).
+         */
+        function loadSampleDataset(presetNumber) {
+            var presets = {
+                1: "42, -8, 15, 0, 15, 23, -12, 7, 15, 95, 18",
+                2: "20, 82, 74, 48, 82, 62, 74, 34, 68, 56, 86, 40",
+                3: "120, -40, 10"
+            };
+            if (presets[presetNumber]) {
+                document.getElementById("numberInput").value = presets[presetNumber];
+                calculateStatistics();
+            }
+        }
+    </script>
+</head>
+<body>
+    <p><a href="../index.html">&larr; Back to ePortfolio</a></p>
+    <h1>Descriptive Statistics Calculator</h1>
+    <hr>
+
+    <div class="instructions-box">
+        <h2>Purpose &amp; Instructions</h2>
+        <p>
+            Welcome to the <strong>Descriptive Statistics Calculator</strong>. This program parses a list of
+            integers into an array and computes 13 descriptive statistics using the modular
+            <code>statistics.js</code> library. All numeric outputs are displayed rounded to
+            <strong>two decimal places</strong>.
+        </p>
+        <p><strong>How to use this form:</strong></p>
+        <ol class="instruction-list">
+            <li>Enter or paste a list of integers into the <strong>Dataset Input</strong> textarea below. Values may be separated by spaces, commas, semicolons, or new lines (for example, pasted directly from a spreadsheet column).</li>
+            <li>Click <strong>Calculate Statistics</strong> (or select one of the quick-load unit-test datasets) to run all 13 procedures in <code>statistics.js</code>.</li>
+            <li>Review the computed values in the grouped output sections below, or click <strong>Reset Form</strong> to clear both the input and outputs.</li>
+        </ol>
+    </div>
+
+    <div id="statusNotice" class="error-box" aria-live="polite" hidden></div>
+
+    <form id="statisticsForm" action="#" method="post">
+        <fieldset>
+            <legend>1. Dataset Input</legend>
+            <div class="form-group">
+                <label for="numberInput">List of Integers (separated by spaces, commas, or new lines):</label>
+                <textarea id="numberInput" name="numberInput" rows="5" placeholder="Example: 42, -8, 15, 0, 15, 23, -12, 7, 15, 95, 18"></textarea>
+                <p class="form-hint">
+                    Input values are parsed into a numeric array without mutating your entered order.
+                </p>
+            </div>
+
+            <div class="button-group">
+                <button type="button" id="calculateBtn" class="btn-primary" onclick="calculateStatistics()">Calculate Statistics</button>
+                <button type="reset" id="resetBtn" class="btn-reset" onclick="clearStatisticsOutputs()">Reset Form</button>
+            </div>
+
+            <div class="sample-bar">
+                <span class="sample-label">Quick-load Unit Test Datasets:</span>
+                <button type="button" class="btn-secondary" onclick="loadSampleDataset(1)">Dataset 1 (Typical, N=11)</button>
+                <button type="button" class="btn-secondary" onclick="loadSampleDataset(2)">Dataset 2 (Bimodal, N=12)</button>
+                <button type="button" class="btn-secondary" onclick="loadSampleDataset(3)">Dataset 3 (Boundary, N=3)</button>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>2. Count &amp; Central Tendency</legend>
+            <div class="stats-grid">
+                <div class="form-group">
+                    <label for="outN">N (Number of Values):</label>
+                    <input type="text" id="outN" name="outN" class="output-field" readonly placeholder="0.00">
+                </div>
+                <div class="form-group">
+                    <label for="outSum">Summation (&Sigma;x):</label>
+                    <input type="text" id="outSum" name="outSum" class="output-field" readonly placeholder="0.00">
+                </div>
+                <div class="form-group">
+                    <label for="outMean">Mean (x&#772;):</label>
+                    <input type="text" id="outMean" name="outMean" class="output-field" readonly placeholder="0.00">
+                </div>
+                <div class="form-group">
+                    <label for="outMedian">Median:</label>
+                    <input type="text" id="outMedian" name="outMedian" class="output-field" readonly placeholder="0.00">
+                </div>
+                <div class="form-group stats-grid-full">
+                    <label for="outMode">Mode (Most Frequent Value(s)):</label>
+                    <input type="text" id="outMode" name="outMode" class="output-field" readonly placeholder="e.g., 15.00 or No mode">
+                </div>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>3. Extremes &amp; Dispersion</legend>
+            <div class="stats-grid">
+                <div class="form-group">
+                    <label for="outMin">Minimum:</label>
+                    <input type="text" id="outMin" name="outMin" class="output-field" readonly placeholder="0.00">
+                </div>
+                <div class="form-group">
+                    <label for="outMax">Maximum:</label>
+                    <input type="text" id="outMax" name="outMax" class="output-field" readonly placeholder="0.00">
+                </div>
+                <div class="form-group">
+                    <label for="outRange">Range (Max &minus; Min):</label>
+                    <input type="text" id="outRange" name="outRange" class="output-field" readonly placeholder="0.00">
+                </div>
+                <div class="form-group">
+                    <label for="outIQR">Interquartile Range (IQR = Q3 &minus; Q1):</label>
+                    <input type="text" id="outIQR" name="outIQR" class="output-field" readonly placeholder="0.00">
+                </div>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>4. Sample Variation &amp; Distribution Shape</legend>
+            <div class="stats-grid">
+                <div class="form-group">
+                    <label for="outVariance">Sample Variance (s&sup2;):</label>
+                    <input type="text" id="outVariance" name="outVariance" class="output-field" readonly placeholder="0.00">
+                </div>
+                <div class="form-group">
+                    <label for="outStdDev">Sample Standard Deviation (s):</label>
+                    <input type="text" id="outStdDev" name="outStdDev" class="output-field" readonly placeholder="0.00">
+                </div>
+                <div class="form-group">
+                    <label for="outSkewness">Sample Skewness (g&#8321;):</label>
+                    <input type="text" id="outSkewness" name="outSkewness" class="output-field" readonly placeholder="0.00">
+                </div>
+                <div class="form-group">
+                    <label for="outKurtosis">Sample Kurtosis (Excess, g&#8322;):</label>
+                    <input type="text" id="outKurtosis" name="outKurtosis" class="output-field" readonly placeholder="0.00">
+                </div>
+            </div>
+        </fieldset>
+    </form>
+
+    <hr>
+    <section class="flowchart-section">
+        <h2>Part 3: Unit Testing &amp; Library Verification</h2>
+        <p>
+            Every function in <code>statistics.js</code> was unit tested across three comprehensive datasets
+            covering typical distributions (unsorted negative/positive values, odd and even sample sizes,
+            unimodal and bimodal sets, positive and negative skewness/kurtosis) as well as boundary conditions
+            (no mode, small sample size <code>N = 3</code> where kurtosis is undefined, single-element quartile
+            halves, and zero-variance / single-value guardrails).
+        </p>
+        <p>
+            <a href="unit-tests.html"><strong>View Full Unit Test Results (HTML Comparison Tables) &rarr;</strong></a>
+        </p>
+    </section>
+</body>
+</html>
