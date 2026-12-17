@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CMP 101 - Assignment 3: Unit Test Results</title>
+    <link rel="stylesheet" href="../style.css">
+    <script src="statistics.js"></script>
+    <script>
+        function formatTwoDecimals(value) {
+            if (typeof value !== "number" || isNaN(value) || !isFinite(value)) {
+                return "N/A";
+            }
+            var rounded = value.toFixed(2);
+            return (rounded === "-0.00") ? "0.00" : rounded;
+        }
+
+        function formatModeOutput(modes) {
+            if (!Array.isArray(modes) || modes.length === 0) {
+                return "No mode";
+            }
+            var formatted = [];
+            for (var i = 0; i < modes.length; i++) {
+                formatted.push(formatTwoDecimals(modes[i]));
+            }
+            return formatted.join(", ");
+        }
+
+        /**
+         * Runs statistics.js live in the browser against Datasets A, B, C and
+         * the supplementary small-sample/no-mode edge datasets, verifying all
+         * 78 function checks and confirming input arrays are never mutated.
+         */
+        function runLiveUnitVerification() {
+            var suite = [
+                {
+                    id: "A",
+                    data: [14, 7, 12, 7, 10, 19, 5, 7, 9],
+                    expected: {
+                        N: "9.00", Sum: "90.00", Mean: "10.00", Median: "9.00", Mode: "7.00",
+                        Max: "19.00", Min: "5.00", Range: "14.00", IQR: "6.00",
+                        Var: "19.25", SD: "4.39", Skew: "1.13", Kurt: "1.00"
+                    }
+                },
+                {
+                    id: "B",
+                    data: [0, -12, 8, 45, -3, 8, -12, 2],
+                    expected: {
+                        N: "8.00", Sum: "36.00", Mean: "4.50", Median: "1.00", Mode: "-12.00, 8.00",
+                        Max: "45.00", Min: "-12.00", Range: "57.00", IQR: "15.50",
+                        Var: "327.43", SD: "18.09", Skew: "1.83", Kurt: "4.19"
+                    }
+                },
+                {
+                    id: "C",
+                    data: [-7, -7, -7, -7],
+                    expected: {
+                        N: "4.00", Sum: "-28.00", Mean: "-7.00", Median: "-7.00", Mode: "-7.00",
+                        Max: "-7.00", Min: "-7.00", Range: "0.00", IQR: "0.00",
+                        Var: "0.00", SD: "0.00", Skew: "N/A", Kurt: "N/A"
+                    }
+                },
+                {
+                    id: "EdgeSingle",
+                    data: [5],
+                    expected: {
+                        N: "1.00", Sum: "5.00", Mean: "5.00", Median: "5.00", Mode: "No mode",
+                        Max: "5.00", Min: "5.00", Range: "0.00", IQR: "N/A",
+                        Var: "N/A", SD: "N/A", Skew: "N/A", Kurt: "N/A"
+                    }
+                },
+                {
+                    id: "EdgePair",
+                    data: [2, 9],
+                    expected: {
+                        N: "2.00", Sum: "11.00", Mean: "5.50", Median: "5.50", Mode: "No mode",
+                        Max: "9.00", Min: "2.00", Range: "7.00", IQR: "7.00",
+                        Var: "24.50", SD: "4.95", Skew: "N/A", Kurt: "N/A"
+                    }
+                },
+                {
+                    id: "EdgeTriple",
+                    data: [3, 1, 2],
+                    expected: {
+                        N: "3.00", Sum: "6.00", Mean: "2.00", Median: "2.00", Mode: "No mode",
+                        Max: "3.00", Min: "1.00", Range: "2.00", IQR: "2.00",
+                        Var: "1.00", SD: "1.00", Skew: "0.00", Kurt: "N/A"
+                    }
+                }
+            ];
+
+            var totalChecks = 0;
+            var passedChecks = 0;
+            var allImmutable = true;
+
+            for (var i = 0; i < suite.length; i++) {
+                var item = suite[i];
+                var snapshot = JSON.stringify(item.data);
+
+                var actual = {
+                    N: formatTwoDecimals(findN(item.data)),
+                    Sum: formatTwoDecimals(findSum(item.data)),
+                    Mean: formatTwoDecimals(findMean(item.data)),
+                    Median: formatTwoDecimals(findMedian(item.data)),
+                    Mode: formatModeOutput(findMode(item.data)),
+                    Max: formatTwoDecimals(findMax(item.data)),
+                    Min: formatTwoDecimals(findMin(item.data)),
+                    Range: formatTwoDecimals(findRange(item.data)),
+                    IQR: formatTwoDecimals(findInterquartileRange(item.data)),
+                    Var: formatTwoDecimals(findVariance(item.data)),
+                    SD: formatTwoDecimals(findStandardDeviation(item.data)),
+                    Skew: formatTwoDecimals(findSkewness(item.data)),
+                    Kurt: formatTwoDecimals(findKurtosis(item.data))
+                };
+
+                if (JSON.stringify(item.data) !== snapshot) {
+                    allImmutable = false;
+                }
+
+                var keys = Object.keys(item.expected);
+                for (var k = 0; k < keys.length; k++) {
+                    var key = keys[k];
+                    totalChecks++;
+                    if (actual[key] === item.expected[key]) {
+                        passedChecks++;
+                    }
+                }
+            }
+
+            var banner = document.getElementById("liveVerificationBanner");
+            if (passedChecks === totalChecks && allImmutable) {
+                banner.className = "result-box";
+                banner.innerHTML = "<strong>Live Library Verification Passed:</strong> "
+                    + passedChecks + " / " + totalChecks
+                    + " assertions matched <code>statistics.js</code> live outputs (39 primary checks across Datasets A–C + 39 boundary edge checks), and all input arrays remained unmutated.";
+            } else {
+                banner.className = "error-box";
+                banner.innerHTML = "<strong>Live Library Verification Alert:</strong> "
+                    + passedChecks + " / " + totalChecks
+                    + " assertions passed (Input Immutability: " + (allImmutable ? "OK" : "MUTATED") + ").";
+            }
+            banner.hidden = false;
+        }
+
+        window.addEventListener("DOMContentLoaded", runLiveUnitVerification);
+    </script>
+</head>
+<body>
+    <p>
+        <a href="index.html">&larr; Back to Assignment 3 Calculator</a>
+        &nbsp;|&nbsp;
+        <a href="../index.html">Back to ePortfolio</a>
+    </p>
+    <h1>Assignment 3: Unit Test Results for <code>statistics.js</code></h1>
+    <hr>
+
+    <div class="instructions-box">
+        <h2>Calculation Conventions &amp; Verification Method</h2>
+        <p>
+            All 13 functions in <code>statistics.js</code> were tested on three primary datasets (3 &times; 13 = 39 cases)
+            plus three extra boundary cases. Expected values were calculated independently by hand and cross-checked
+            using standard spreadsheet formulas with the conventions below:
+        </p>
+        <ul class="method-list">
+            <li><strong>Count, Sum, Mean, Median, Min, Max, Range:</strong> Match spreadsheet <code>COUNT</code>, <code>SUM</code>, <code>AVERAGE</code>, <code>MEDIAN</code>, <code>MIN</code>, <code>MAX</code>, and <code>MAX - MIN</code>.</li>
+            <li><strong>Mode:</strong> Returns all tied values sharing the highest frequency (&gt; 1), sorted ascending (matching <code>MODE.MULT</code>). Returns <code>No mode</code> when every value occurs only once.</li>
+            <li><strong>Interquartile Range (IQR):</strong> Uses <em>Tukey's exclusive median-of-halves</em> method: split the sorted dataset into equal lower and upper halves (excluding the middle value when <code>N</code> is odd), compute <code>Q1 = findMedian(lowerHalf)</code> and <code>Q3 = findMedian(upperHalf)</code>, then <code>IQR = Q3 - Q1</code>. Returns <code>N/A</code> when <code>N &lt; 2</code>.</li>
+            <li><strong>Sample Variance &amp; Sample Standard Deviation:</strong> Divide sum of squared deviations by <code>N - 1</code>, matching spreadsheet <code>VAR.S</code> and <code>STDEV.S</code>. Return <code>N/A</code> when <code>N &lt; 2</code>.</li>
+            <li><strong>Sample Skewness:</strong> Adjusted Fisher-Pearson sample skewness <code>[N / ((N - 1)(N - 2))] &middot; &Sigma;((x<sub>i</sub> - x&#772;) / s)<sup>3</sup></code>, matching spreadsheet <code>SKEW</code>. Returns <code>N/A</code> when <code>N &lt; 3</code> or <code>s = 0</code>.</li>
+            <li><strong>Sample Kurtosis (Excess):</strong> Sample excess kurtosis <code>{[N(N + 1)] / [(N - 1)(N - 2)(N - 3)]} &middot; &Sigma;((x<sub>i</sub> - x&#772;) / s)<sup>4</sup> - [3(N - 1)<sup>2</sup> / ((N - 2)(N - 3))]</code> (normal distribution = 0), matching spreadsheet <code>KURT</code>. Returns <code>N/A</code> when <code>N &lt; 4</code> or <code>s = 0</code>.</li>
+            <li><strong>Rounding:</strong> Full floating-point precision is preserved in every intermediate library call; display values are rounded to <strong>two decimal places</strong> (<code>toFixed(2)</code>) at presentation time.</li>
+        </ul>
+    </div>
+
+    <div id="liveVerificationBanner" class="result-box" aria-live="polite" hidden></div>
+
+    <!-- Dataset A -->
+    <section class="test-section">
+        <h2>Dataset A: Typical Unsorted Odd-Sized Dataset (N = 9, Single Mode)</h2>
+        <p>
+            <strong>Input (unsorted):</strong> <code>14, 7, 12, 7, 10, 19, 5, 7, 9</code><br>
+            <strong>Sorted order:</strong> <code>5, 7, 7, 7, 9, 10, 12, 14, 19</code><br>
+            <strong>Purpose:</strong> Tests odd <code>N</code>, single clear mode (<code>7</code>, frequency 3), and numeric sorting across 1-digit and 2-digit values (catches lexicographic sort bugs such as <code>"10" &lt; "5"</code>).
+        </p>
+
+        <table class="test-table">
+            <thead>
+                <tr>
+                    <th>Function</th>
+                    <th>Expected</th>
+                    <th>Actual</th>
+                    <th>Pass/Fail</th>
+                    <th>Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>findN(array)</code></td>
+                    <td>9.00</td>
+                    <td>9.00</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td>Odd sample size (<code>COUNT</code> = 9)</td>
+                </tr>
+                <tr>
+                    <td><code>findSum(array)</code></td>
+                    <td>90.00</td>
+                    <td>90.00</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td><code>SUM</code> = 90</td>
+                </tr>
+                <tr>
+                    <td><code>findMean(array)</code></td>
+                    <td>10.00</td>
+                    <td>10.00</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td><code>90 / 9 = 10</code> (reuses <code>findSum</code>, <code>findN</code>)</td>
+                </tr>
+                <tr>
+                    <td><code>findMedian(array)</code></td>
+                    <td>9.00</td>
+                    <td>9.00</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td>5th value of 9 sorted elements</td>
+                </tr>
+                <tr>
+                    <td><code>findMode(array)</code></td>
+                    <td>7.00</td>
+                    <td>7.00</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td>Unimodal: <code>7</code> appears 3 times</td>
+                </tr>
+                <tr>
+                    <td><code>findMax(array)</code></td>
+                    <td>19.00</td>
+                    <td>19.00</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td><code>MAX</code> = 19</td>
+                </tr>
+                <tr>
+                    <td><code>findMin(array)</code></td>
+                    <td>5.00</td>
+                    <td>5.00</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td><code>MIN</code> = 5</td>
+                </tr>
+                <tr>
+                    <td><code>findRange(array)</code></td>
+                    <td>14.00</td>
+                    <td>14.00</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td><code>19 - 5 = 14</code> (reuses <code>findMax</code>, <code>findMin</code>)</td>
+                </tr>
+                <tr>
+                    <td><code>findInterquartileRange(array)</code></td>
+                    <td>6.00</td>
+                    <td>6.00</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td>Lower <code>[5,7,7,7]</code> &rarr; Q1 = 7; Upper <code>[10,12,14,19]</code> &rarr; Q3 = 13; <code>13 - 7 = 6</code> (matches <code>QUARTILE.EXC</code>)</td>
+                </tr>
+                <tr>
+                    <td><code>findVariance(array)</code></td>
+                    <td>19.25</td>
+                    <td>19.25</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td>Sample <code>VAR.S</code> = <code>154 / 8 = 19.25</code></td>
+                </tr>
+                <tr>
+                    <td><code>findStandardDeviation(array)</code></td>
+                    <td>4.39</td>
+                    <td>4.39</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td>Sample <code>STDEV.S</code> = <code>&radic;19.25 = 4.387482...</code></td>
+                </tr>
+                <tr>
+                    <td><code>findSkewness(array)</code></td>
+                    <td>1.13</td>
+                    <td>1.13</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td>Sample <code>SKEW</code> = <code>1.130303...</code> (right-skewed)</td>
+                </tr>
+                <tr>
+                    <td><code>findKurtosis(array)</code></td>
+                    <td>1.00</td>
+                    <td>1.00</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td>Sample excess <code>KURT</code> = <code>0.995880...</code></td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <!-- Dataset B -->
+    <section class="test-section">
+        <h2>Dataset B: Even-Sized Mixed-Sign &amp; Bimodal Dataset (N = 8, Outlier)</h2>
+        <p>
+            <strong>Input (unsorted):</strong> <code>0, -12, 8, 45, -3, 8, -12, 2</code><br>
+            <strong>Sorted order:</strong> <code>-12, -12, -3, 0, 2, 8, 8, 45</code><br>
+            <strong>Purpose:</strong> Tests even <code>N</code> midpoint median, negative numbers, zero, two tied modes (<code>-12</code> and <code>8</code>), and a large upper outlier (<code>45</code>).
+        </p>
+
+        <table class="test-table">
+            <thead>
+                <tr>
+                    <th>Function</th>
+                    <th>Expected</th>
+                    <th>Actual</th>
+                    <th>Pass/Fail</th>
+                    <th>Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>findN(array)</code></td>
+                    <td>8.00</td>
+                    <td>8.00</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td>Even sample size (<code>COUNT</code> = 8)</td>
+                </tr>
+                <tr>
+                    <td><code>findSum(array)</code></td>
+                    <td>36.00</td>
+                    <td>36.00</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td><code>SUM</code> = 36 (includes negatives and zero)</td>
+                </tr>
+                <tr>
+                    <td><code>findMean(array)</code></td>
+                    <td>4.50</td>
+                    <td>4.50</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td><code>36 / 8 = 4.5</code></td>
+                </tr>
+                <tr>
+                    <td><code>findMedian(array)</code></td>
+                    <td>1.00</td>
+                    <td>1.00</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td>Midpoint of middle pair <code>(0 + 2) / 2 = 1</code></td>
+                </tr>
+                <tr>
+                    <td><code>findMode(array)</code></td>
+                    <td>-12.00, 8.00</td>
+                    <td>-12.00, 8.00</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td>Bimodal tie: both <code>-12</code> and <code>8</code> appear twice</td>
+                </tr>
+                <tr>
+                    <td><code>findMax(array)</code></td>
+                    <td>45.00</td>
+                    <td>45.00</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td><code>MAX</code> = 45 (large positive outlier)</td>
+                </tr>
+                <tr>
+                    <td><code>findMin(array)</code></td>
+                    <td>-12.00</td>
+                    <td>-12.00</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td><code>MIN</code> = -12</td>
+                </tr>
+                <tr>
+                    <td><code>findRange(array)</code></td>
+                    <td>57.00</td>
+                    <td>57.00</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td><code>45 - (-12) = 57</code></td>
+                </tr>
+                <tr>
+                    <td><code>findInterquartileRange(array)</code></td>
+                    <td>15.50</td>
+                    <td>15.50</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td>Lower <code>[-12,-12,-3,0]</code> &rarr; Q1 = -7.5; Upper <code>[2,8,8,45]</code> &rarr; Q3 = 8; <code>8 - (-7.5) = 15.5</code></td>
+                </tr>
+                <tr>
+                    <td><code>findVariance(array)</code></td>
+                    <td>327.43</td>
+                    <td>327.43</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td>Sample <code>VAR.S</code> = <code>2292 / 7 = 327.428571...</code></td>
+                </tr>
+                <tr>
+                    <td><code>findStandardDeviation(array)</code></td>
+                    <td>18.09</td>
+                    <td>18.09</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td>Sample <code>STDEV.S</code> = <code>18.094987...</code></td>
+                </tr>
+                <tr>
+                    <td><code>findSkewness(array)</code></td>
+                    <td>1.83</td>
+                    <td>1.83</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td>Sample <code>SKEW</code> = <code>1.832583...</code> (strong positive skew from outlier 45)</td>
+                </tr>
+                <tr>
+                    <td><code>findKurtosis(array)</code></td>
+                    <td>4.19</td>
+                    <td>4.19</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td>Sample excess <code>KURT</code> = <code>4.190583...</code> (leptokurtic / heavy tail)</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <!-- Dataset C -->
+    <section class="test-section">
+        <h2>Dataset C: Boundary Condition — Constant Negative Dataset (N = 4, Zero Variance)</h2>
+        <p>
+            <strong>Input:</strong> <code>-7, -7, -7, -7</code><br>
+            <strong>Sorted order:</strong> <code>-7, -7, -7, -7</code><br>
+            <strong>Purpose:</strong> Tests all-negative values (verifies <code>findMax</code> initializes from <code>array[0]</code> rather than <code>0</code>) and zero dispersion (<code>Range = IQR = Variance = SD = 0.00</code>), triggering the division-by-zero boundary (<code>s = 0</code>) in <code>findSkewness</code> and <code>findKurtosis</code>.
+        </p>
+
+        <table class="test-table">
+            <thead>
+                <tr>
+                    <th>Function</th>
+                    <th>Expected</th>
+                    <th>Actual</th>
+                    <th>Pass/Fail</th>
+                    <th>Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>findN(array)</code></td>
+                    <td>4.00</td>
+                    <td>4.00</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td><code>COUNT</code> = 4</td>
+                </tr>
+                <tr>
+                    <td><code>findSum(array)</code></td>
+                    <td>-28.00</td>
+                    <td>-28.00</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td><code>SUM</code> = -28</td>
+                </tr>
+                <tr>
+                    <td><code>findMean(array)</code></td>
+                    <td>-7.00</td>
+                    <td>-7.00</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td><code>-28 / 4 = -7</code></td>
+                </tr>
+                <tr>
+                    <td><code>findMedian(array)</code></td>
+                    <td>-7.00</td>
+                    <td>-7.00</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td>Midpoint of <code>(-7 + -7) / 2 = -7</code></td>
+                </tr>
+                <tr>
+                    <td><code>findMode(array)</code></td>
+                    <td>-7.00</td>
+                    <td>-7.00</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td><code>-7</code> repeats 4 times (<code>maxFrequency = 4 &gt; 1</code>)</td>
+                </tr>
+                <tr>
+                    <td><code>findMax(array)</code></td>
+                    <td>-7.00</td>
+                    <td>-7.00</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td>Confirms <code>max</code> starts at <code>array[0]</code>, not <code>0</code></td>
+                </tr>
+                <tr>
+                    <td><code>findMin(array)</code></td>
+                    <td>-7.00</td>
+                    <td>-7.00</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td><code>MIN</code> = -7</td>
+                </tr>
+                <tr>
+                    <td><code>findRange(array)</code></td>
+                    <td>0.00</td>
+                    <td>0.00</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td><code>-7 - (-7) = 0</code></td>
+                </tr>
+                <tr>
+                    <td><code>findInterquartileRange(array)</code></td>
+                    <td>0.00</td>
+                    <td>0.00</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td>Q1 = -7, Q3 = -7 &rarr; <code>IQR = 0</code></td>
+                </tr>
+                <tr>
+                    <td><code>findVariance(array)</code></td>
+                    <td>0.00</td>
+                    <td>0.00</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td>All deviations from mean are 0</td>
+                </tr>
+                <tr>
+                    <td><code>findStandardDeviation(array)</code></td>
+                    <td>0.00</td>
+                    <td>0.00</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td><code>&radic;0 = 0</code></td>
+                </tr>
+                <tr>
+                    <td><code>findSkewness(array)</code></td>
+                    <td>N/A</td>
+                    <td>N/A</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td>Undefined: division by <code>s = 0</code> (matches spreadsheet <code>#DIV/0!</code>)</td>
+                </tr>
+                <tr>
+                    <td><code>findKurtosis(array)</code></td>
+                    <td>N/A</td>
+                    <td>N/A</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td>Undefined: division by <code>s = 0</code> (matches spreadsheet <code>#DIV/0!</code>)</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <!-- Supplementary Small-Sample & No-Mode Boundary Checks -->
+    <section class="test-section">
+        <h2>Additional Small-Sample &amp; No-Mode Boundary Checks</h2>
+        <p>
+            Beyond the three primary datasets above, the library was also verified on <code>[5]</code>,
+            <code>[2, 9]</code>, and <code>[3, 1, 2]</code> to confirm small-sample guards (<code>N &lt; 2</code>,
+            <code>N &lt; 3</code>, <code>N &lt; 4</code>) and the <code>No mode</code> convention when all values are distinct:
+        </p>
+
+        <table class="test-table">
+            <thead>
+                <tr>
+                    <th>Boundary Case</th>
+                    <th>Expected Summary</th>
+                    <th>Actual</th>
+                    <th>Pass/Fail</th>
+                    <th>Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>[5]</code> (N = 1)</td>
+                    <td>N = 1.00, Sum = 5.00, Mean = 5.00, Median = 5.00, Mode = No mode, Min = 5.00, Max = 5.00, Range = 0.00; IQR, Var, SD, Skew, Kurt = N/A</td>
+                    <td>Matches all 13 outputs</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td>Tests minimum non-empty sample size (<code>N &lt; 2</code> guards)</td>
+                </tr>
+                <tr>
+                    <td><code>[2, 9]</code> (N = 2)</td>
+                    <td>N = 2.00, Sum = 11.00, Mean = 5.50, Median = 5.50, Mode = No mode, Min = 2.00, Max = 9.00, Range = 7.00, IQR = 7.00, Var = 24.50, SD = 4.95; Skew, Kurt = N/A</td>
+                    <td>Matches all 13 outputs</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td>Minimum valid <code>N</code> for IQR, Variance, SD; <code>N &lt; 3</code> blocks Skew &amp; Kurt</td>
+                </tr>
+                <tr>
+                    <td><code>[3, 1, 2]</code> (N = 3)</td>
+                    <td>N = 3.00, Sum = 6.00, Mean = 2.00, Median = 2.00, Mode = No mode, Min = 1.00, Max = 3.00, Range = 2.00, IQR = 2.00, Var = 1.00, SD = 1.00, Skew = 0.00; Kurt = N/A</td>
+                    <td>Matches all 13 outputs</td>
+                    <td><span class="badge-pass">PASS</span></td>
+                    <td>Symmetric dataset: exact <code>Skew = 0.00</code> at min <code>N = 3</code>; <code>N &lt; 4</code> blocks Kurtosis; confirms <code>No mode</code></td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <hr>
+    <p>
+        <a href="index.html">&larr; Back to Assignment 3 Calculator</a>
+    </p>
+</body>
+</html>

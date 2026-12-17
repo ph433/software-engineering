@@ -9,16 +9,14 @@
     <script>
         /**
          * Formats a numeric statistic rounded to two decimal places.
-         * Normalizes -0.00 to 0.00 and returns a readable label for undefined
-         * boundary results (NaN / non-finite).
+         * Normalizes -0.00 to 0.00 and returns "N/A" for undefined results.
          *
          * @param {number} value - Raw numeric statistic.
-         * @param {string} [undefinedNote] - Optional explanation when undefined.
          * @returns {string} Formatted output string.
          */
-        function formatTwoDecimals(value, undefinedNote) {
+        function formatTwoDecimals(value) {
             if (typeof value !== "number" || isNaN(value) || !isFinite(value)) {
-                return undefinedNote ? "N/A (" + undefinedNote + ")" : "N/A";
+                return "N/A";
             }
             var rounded = value.toFixed(2);
             if (rounded === "-0.00") {
@@ -47,8 +45,8 @@
 
         /**
          * Captures the list of numbers from the textarea, parses them into a
-         * numeric array, invokes every procedure in statistics.js, and presents
-         * all outputs rounded to two decimal places inside the form.
+         * numeric array, invokes all 13 procedures in statistics.js, and
+         * presents every output rounded to two decimal places inside the form.
          */
         function calculateStatistics() {
             var rawInput = document.getElementById("numberInput").value.trim();
@@ -106,11 +104,11 @@
             document.getElementById("outMin").value = formatTwoDecimals(min);
             document.getElementById("outMax").value = formatTwoDecimals(max);
             document.getElementById("outRange").value = formatTwoDecimals(range);
-            document.getElementById("outIQR").value = formatTwoDecimals(iqr, "Requires N >= 2");
-            document.getElementById("outVariance").value = formatTwoDecimals(variance, "Requires N >= 2");
-            document.getElementById("outStdDev").value = formatTwoDecimals(stdDev, "Requires N >= 2");
-            document.getElementById("outSkewness").value = formatTwoDecimals(skewness, "Requires N >= 3 and SD > 0");
-            document.getElementById("outKurtosis").value = formatTwoDecimals(kurtosis, "Requires N >= 4 and SD > 0");
+            document.getElementById("outIQR").value = formatTwoDecimals(iqr);
+            document.getElementById("outVariance").value = formatTwoDecimals(variance);
+            document.getElementById("outStdDev").value = formatTwoDecimals(stdDev);
+            document.getElementById("outSkewness").value = formatTwoDecimals(skewness);
+            document.getElementById("outKurtosis").value = formatTwoDecimals(kurtosis);
         }
 
         /**
@@ -131,19 +129,19 @@
         }
 
         /**
-         * Loads one of the three unit-testing datasets into the textarea and
-         * immediately computes its statistics for convenient verification.
+         * Loads one of the three unit-testing datasets (A, B, or C) into the
+         * textarea and immediately computes its statistics.
          *
-         * @param {number} presetNumber - Dataset identifier (1, 2, or 3).
+         * @param {string} datasetKey - Dataset identifier ("A", "B", or "C").
          */
-        function loadSampleDataset(presetNumber) {
+        function loadSampleDataset(datasetKey) {
             var presets = {
-                1: "42, -8, 15, 0, 15, 23, -12, 7, 15, 95, 18",
-                2: "20, 82, 74, 48, 82, 62, 74, 34, 68, 56, 86, 40",
-                3: "120, -40, 10"
+                A: "14, 7, 12, 7, 10, 19, 5, 7, 9",
+                B: "0, -12, 8, 45, -3, 8, -12, 2",
+                C: "-7, -7, -7, -7"
             };
-            if (presets[presetNumber]) {
-                document.getElementById("numberInput").value = presets[presetNumber];
+            if (presets[datasetKey]) {
+                document.getElementById("numberInput").value = presets[datasetKey];
                 calculateStatistics();
             }
         }
@@ -157,16 +155,16 @@
     <div class="instructions-box">
         <h2>Purpose &amp; Instructions</h2>
         <p>
-            Welcome to the <strong>Descriptive Statistics Calculator</strong>. This program parses a list of
-            integers into an array and computes 13 descriptive statistics using the modular
-            <code>statistics.js</code> library. All numeric outputs are displayed rounded to
+            Welcome to the <strong>Descriptive Statistics Calculator</strong>. This page collects a list of
+            integers, parses them into an array, and computes 13 descriptive statistics using the reusable
+            <code>statistics.js</code> library. Every numeric result is displayed rounded to
             <strong>two decimal places</strong>.
         </p>
         <p><strong>How to use this form:</strong></p>
         <ol class="instruction-list">
-            <li>Enter or paste a list of integers into the <strong>Dataset Input</strong> textarea below. Values may be separated by spaces, commas, semicolons, or new lines (for example, pasted directly from a spreadsheet column).</li>
-            <li>Click <strong>Calculate Statistics</strong> (or select one of the quick-load unit-test datasets) to run all 13 procedures in <code>statistics.js</code>.</li>
-            <li>Review the computed values in the grouped output sections below, or click <strong>Reset Form</strong> to clear both the input and outputs.</li>
+            <li>Enter or paste a list of integers into the <strong>Dataset Input</strong> textarea below. Separate values using spaces, commas, semicolons, or new lines (for example: <code>14, 7, 12, 7, 10, 19, 5, 7, 9</code>).</li>
+            <li>Click <strong>Calculate</strong> (or pick a quick-load test dataset) to invoke all 13 procedures in <code>statistics.js</code>.</li>
+            <li>Read the rounded results in the grouped sections below, or click <strong>Reset</strong> to clear both input and output fields.</li>
         </ol>
     </div>
 
@@ -177,22 +175,22 @@
             <legend>1. Dataset Input</legend>
             <div class="form-group">
                 <label for="numberInput">List of Integers (separated by spaces, commas, or new lines):</label>
-                <textarea id="numberInput" name="numberInput" rows="5" placeholder="Example: 42, -8, 15, 0, 15, 23, -12, 7, 15, 95, 18"></textarea>
+                <textarea id="numberInput" name="numberInput" rows="5" placeholder="Example: 14, 7, 12, 7, 10, 19, 5, 7, 9"></textarea>
                 <p class="form-hint">
-                    Input values are parsed into a numeric array without mutating your entered order.
+                    You may copy and paste a column directly from a spreadsheet. Tied modes are all shown; datasets with no repeating values display <code>No mode</code>; undefined sample statistics display <code>N/A</code>.
                 </p>
             </div>
 
             <div class="button-group">
-                <button type="button" id="calculateBtn" class="btn-primary" onclick="calculateStatistics()">Calculate Statistics</button>
-                <button type="reset" id="resetBtn" class="btn-reset" onclick="clearStatisticsOutputs()">Reset Form</button>
+                <button type="button" id="calculateBtn" class="btn-primary" onclick="calculateStatistics()">Calculate</button>
+                <button type="reset" id="resetBtn" class="btn-reset" onclick="clearStatisticsOutputs()">Reset</button>
             </div>
 
             <div class="sample-bar">
                 <span class="sample-label">Quick-load Unit Test Datasets:</span>
-                <button type="button" class="btn-secondary" onclick="loadSampleDataset(1)">Dataset 1 (Typical, N=11)</button>
-                <button type="button" class="btn-secondary" onclick="loadSampleDataset(2)">Dataset 2 (Bimodal, N=12)</button>
-                <button type="button" class="btn-secondary" onclick="loadSampleDataset(3)">Dataset 3 (Boundary, N=3)</button>
+                <button type="button" class="btn-secondary" onclick="loadSampleDataset('A')">Dataset A (Odd, N=9)</button>
+                <button type="button" class="btn-secondary" onclick="loadSampleDataset('B')">Dataset B (Even, Bimodal)</button>
+                <button type="button" class="btn-secondary" onclick="loadSampleDataset('C')">Dataset C (Constant, SD=0)</button>
             </div>
         </fieldset>
 
@@ -217,7 +215,7 @@
                 </div>
                 <div class="form-group stats-grid-full">
                     <label for="outMode">Mode (Most Frequent Value(s)):</label>
-                    <input type="text" id="outMode" name="outMode" class="output-field" readonly placeholder="e.g., 15.00 or No mode">
+                    <input type="text" id="outMode" name="outMode" class="output-field" readonly placeholder="e.g., 7.00 or No mode">
                 </div>
             </div>
         </fieldset>
@@ -264,6 +262,9 @@
                     <input type="text" id="outKurtosis" name="outKurtosis" class="output-field" readonly placeholder="0.00">
                 </div>
             </div>
+            <p class="form-hint">
+                Boundary notes: IQR, Sample Variance, and Sample Standard Deviation require <code>N &ge; 2</code>; Sample Skewness requires <code>N &ge; 3</code> and <code>s &gt; 0</code>; Sample Kurtosis requires <code>N &ge; 4</code> and <code>s &gt; 0</code>. Otherwise <code>N/A</code> is displayed.
+            </p>
         </fieldset>
     </form>
 
@@ -271,14 +272,12 @@
     <section class="flowchart-section">
         <h2>Part 3: Unit Testing &amp; Library Verification</h2>
         <p>
-            Every function in <code>statistics.js</code> was unit tested across three comprehensive datasets
-            covering typical distributions (unsorted negative/positive values, odd and even sample sizes,
-            unimodal and bimodal sets, positive and negative skewness/kurtosis) as well as boundary conditions
-            (no mode, small sample size <code>N = 3</code> where kurtosis is undefined, single-element quartile
-            halves, and zero-variance / single-value guardrails).
+            Every function in <code>statistics.js</code> was unit tested across three primary datasets (Datasets A, B, and C)
+            covering unsorted single- and multi-digit values, odd and even sample sizes, negative numbers and zero,
+            unimodal and bimodal ties, and zero-variance division-by-zero boundaries, plus extra small-sample and no-mode checks.
         </p>
         <p>
-            <a href="unit-tests.html"><strong>View Full Unit Test Results (HTML Comparison Tables) &rarr;</strong></a>
+            <a href="tests.html"><strong>View Unit Test Results &rarr;</strong></a>
         </p>
     </section>
 </body>
