@@ -13,12 +13,17 @@
  *   (> 1), or an empty array [] when no value repeats (no mode).
  */
 
+// Each dataset uses one type throughout: Number or BigInt.
+function isExactInteger(value) {
+    return typeof value === "bigint" || Number.isSafeInteger(value);
+}
+
 /**
  * Internal helper: returns an ascending numerically sorted copy of an array
  * without modifying the original input array.
  *
- * @param {number[]} array - Array of numeric values.
- * @returns {number[]} Sorted copy in ascending numeric order.
+ * @param {number[]|bigint[]} array - Values of one numeric type.
+ * @returns {number[]|bigint[]} Sorted copy in ascending numeric order.
  */
 function copyAndSortAscending(array) {
     var n = findN(array);
@@ -27,7 +32,7 @@ function copyAndSortAscending(array) {
         copy.push(array[i]);
     }
     copy.sort(function (a, b) {
-        return a - b;
+        return a < b ? -1 : (a > b ? 1 : 0);
     });
     return copy;
 }
@@ -55,7 +60,7 @@ function sumStandardizedDeviations(array, mean, sd, power) {
 /**
  * Returns the number of values (N) in the array.
  *
- * @param {number[]} array - Array of numeric values.
+ * @param {number[]|bigint[]} array - Values of one numeric type.
  * @returns {number} Count of elements in the array.
  */
 function findN(array) {
@@ -68,13 +73,13 @@ function findN(array) {
 /**
  * Computes the summation of all numeric values in the array.
  *
- * @param {number[]} array - Array of numeric values.
- * @param {boolean} [exact] - Request a BigInt for safe integer inputs.
+ * @param {number[]|bigint[]} array - Values of one numeric type.
+ * @param {boolean} [exact] - Request a BigInt for exact integer inputs.
  * @returns {number|bigint} Sum of all elements (0 for an empty array).
  */
 function findSum(array, exact = false) {
     var n = findN(array);
-    if (n && array.every(Number.isSafeInteger)) {
+    if (n && array.every(isExactInteger)) {
         var total = 0n;
         for (var j = 0; j < n; j++) total += BigInt(array[j]);
         return exact ? total : Number(total);
@@ -90,7 +95,7 @@ function findSum(array, exact = false) {
  * Computes the arithmetic mean of the array.
  * Reuses findN and findSum.
  *
- * @param {number[]} array - Array of numeric values.
+ * @param {number[]|bigint[]} array - Values of one numeric type.
  * @param {boolean} [exact] - Keep integer arithmetic until display.
  * @returns {number|Object} Mean, exact fraction, or NaN for an empty array.
  */
@@ -111,7 +116,7 @@ function findMean(array, exact = false) {
  * values for even N) of a sorted copy of the array.
  * Reuses findN and copyAndSortAscending.
  *
- * @param {number[]} array - Array of numeric values.
+ * @param {number[]|bigint[]} array - Values of one numeric type.
  * @param {boolean} [exact] - Keep twice the median for exact subtraction.
  * @returns {number|Object} Median, fraction, or NaN for an empty array.
  */
@@ -125,7 +130,7 @@ function findMedian(array, exact = false) {
     // For odd n the two indices refer to the same observation.
     var left = sorted[Math.floor((n - 1) / 2)];
     var right = sorted[mid];
-    if (Number.isSafeInteger(left) && Number.isSafeInteger(right)) {
+    if (isExactInteger(left) && isExactInteger(right)) {
         var pairSum = BigInt(left) + BigInt(right);
         if (exact) return { numerator: pairSum, denominator: 2n };
         return Number(pairSum / 2n) + Number(pairSum % 2n) / 2;
@@ -140,8 +145,8 @@ function findMedian(array, exact = false) {
  * Returns an ascending array of modal values when the highest frequency is
  * greater than 1, or an empty array [] if no value repeats (no mode).
  *
- * @param {number[]} array - Array of numeric values.
- * @returns {number[]} Array of modal values (empty if there is no mode).
+ * @param {number[]|bigint[]} array - Values of one numeric type.
+ * @returns {number[]|bigint[]} Array of modal values (empty if there is no mode).
  */
 function findMode(array) {
     var n = findN(array);
@@ -188,8 +193,8 @@ function findMode(array) {
  * Finds the highest (maximum) value in the array.
  * Reuses findN.
  *
- * @param {number[]} array - Array of numeric values.
- * @returns {number} Maximum value, or NaN if the array is empty.
+ * @param {number[]|bigint[]} array - Values of one numeric type.
+ * @returns {number|bigint} Maximum value, or NaN if the array is empty.
  */
 function findMax(array) {
     var n = findN(array);
@@ -209,8 +214,8 @@ function findMax(array) {
  * Finds the lowest (minimum) value in the array.
  * Reuses findN.
  *
- * @param {number[]} array - Array of numeric values.
- * @returns {number} Minimum value, or NaN if the array is empty.
+ * @param {number[]|bigint[]} array - Values of one numeric type.
+ * @returns {number|bigint} Minimum value, or NaN if the array is empty.
  */
 function findMin(array) {
     var n = findN(array);
@@ -230,8 +235,8 @@ function findMin(array) {
  * Computes the range (maximum minus minimum) of the array.
  * Reuses findMax and findMin.
  *
- * @param {number[]} array - Array of numeric values.
- * @param {boolean} [exact] - Use BigInt for the difference of safe integers.
+ * @param {number[]|bigint[]} array - Values of one numeric type.
+ * @param {boolean} [exact] - Use BigInt for the difference of exact integers.
  * @returns {number|bigint} Range, or NaN for an empty array.
  */
 function findRange(array, exact = false) {
@@ -240,8 +245,9 @@ function findRange(array, exact = false) {
     }
     var high = findMax(array);
     var low = findMin(array);
-    if (exact && Number.isSafeInteger(high) && Number.isSafeInteger(low)) {
-        return BigInt(high) - BigInt(low);
+    if (isExactInteger(high) && isExactInteger(low)) {
+        var difference = BigInt(high) - BigInt(low);
+        return exact ? difference : Number(difference);
     }
     return high - low;
 }
@@ -251,7 +257,7 @@ function findRange(array, exact = false) {
  * median-of-halves method. Splits the sorted data into lower and upper halves
  * (excluding the center median when N is odd) and reuses findMedian for Q1 & Q3.
  *
- * @param {number[]} array - Array of numeric values.
+ * @param {number[]|bigint[]} array - Values of one numeric type.
  * @param {boolean} [exact] - Retain half units until display.
  * @returns {number|Object} Interquartile range, fraction, or NaN if N < 2.
  */
@@ -275,7 +281,7 @@ function findInterquartileRange(array, exact = false) {
         upperHalf.push(sorted[j]);
     }
 
-    var integers = array.every(Number.isSafeInteger);
+    var integers = array.every(isExactInteger);
     var q1 = findMedian(lowerHalf, integers);
     var q3 = findMedian(upperHalf, integers);
     if (!integers) return q3 - q1;
@@ -289,7 +295,7 @@ function findInterquartileRange(array, exact = false) {
  * Computes the sample variance: s^2 = (1 / (N - 1)) * sum((x_i - mean)^2).
  * Matches VAR.S. Uses findN, findSum and the findMean fallback.
  *
- * @param {number[]} array - Array of numeric values.
+ * @param {number[]|bigint[]} array - Values of one numeric type.
  * @param {boolean} [exact] - Keep integer arithmetic until display.
  * @returns {number|Object} Sample variance, exact fraction, or NaN if N < 2.
  */
@@ -326,7 +332,7 @@ function findVariance(array, exact = false) {
  * Computes the sample standard deviation: s = sqrt(findVariance(array)).
  * Matches spreadsheet STDEV.S. Reuses findVariance.
  *
- * @param {number[]} array - Array of numeric values.
+ * @param {number[]|bigint[]} array - Values of one numeric type.
  * @param {boolean} [exact] - Defer the square root until display.
  * @returns {number|Object} Standard deviation, exact root, or NaN if N < 2.
  */
@@ -338,7 +344,7 @@ function findStandardDeviation(array, exact = false) {
     return Math.sqrt(variance);
 }
 
-// For safe integers, sum powers of d = n*x - sum(x) without division.
+// For integer data, sum powers of d = n*x - sum(x) without division.
 // Scaling all deviations by n cancels in skewness and kurtosis.
 function integerMoments(array, power) {
     var sum = findSum(array, true);
@@ -359,9 +365,9 @@ function integerMoments(array, power) {
  * Computes the sample skewness (adjusted Fisher-Pearson coefficient, matching
  * spreadsheet SKEW):
  *   g1 = [N / ((N - 1) * (N - 2))] * sum(((x_i - mean) / s)^3)
- * Uses integerMoments for safe integers and standardized values otherwise.
+ * Uses integerMoments for exact integers and standardized values otherwise.
  *
- * @param {number[]} array - Array of numeric values.
+ * @param {number[]|bigint[]} array - Values of one numeric type.
  * @param {boolean} [exact] - Preserve the exact expression for display.
  * @returns {number|Object} Sample skewness, exact form, or NaN if undefined.
  */
@@ -397,9 +403,9 @@ function findSkewness(array, exact = false) {
  * Computes the sample excess kurtosis (matching spreadsheet KURT):
  *   g2 = {[N * (N + 1)] / [(N - 1) * (N - 2) * (N - 3)]} * sum(((x_i - mean) / s)^4)
  *        - [3 * (N - 1)^2] / [(N - 2) * (N - 3)]
- * Uses integerMoments for safe integers and standardized values otherwise.
+ * Uses integerMoments for exact integers and standardized values otherwise.
  *
- * @param {number[]} array - Array of numeric values.
+ * @param {number[]|bigint[]} array - Values of one numeric type.
  * @param {boolean} [exact] - Preserve the exact expression for display.
  * @returns {number|Object} Sample excess kurtosis, exact form, or NaN if undefined.
  */

@@ -41,14 +41,25 @@
                 return;
             }
 
-            var tokens = rawInput.split(/[\s,;]+/);
+            var tokens = rawInput.split(/[\s,;]+/).filter(Boolean);
+            var integer = /^[+-]?\d+$/;
+            var useBigInt = tokens.some(function (token) {
+                return integer.test(token) && !Number.isSafeInteger(Number(token));
+            });
             var numbers = [];
             for (var i = 0; i < tokens.length; i++) {
-                if (tokens[i] !== "") {
-                    var parsed = Number(tokens[i]);
-                    if (!isNaN(parsed)) {
-                        numbers.push(parsed);
+                if (useBigInt) {
+                    if (!integer.test(tokens[i])) {
+                        clearStatisticsOutputs();
+                        statusBox.textContent = "For large integers, enter every value in digits with an optional + or - sign.";
+                        statusBox.hidden = false;
+                        return;
                     }
+                    // Keep one numeric type and read the original digits directly.
+                    numbers.push(BigInt(tokens[i]));
+                } else {
+                    var parsed = Number(tokens[i]);
+                    if (!isNaN(parsed)) numbers.push(parsed);
                 }
             }
 
