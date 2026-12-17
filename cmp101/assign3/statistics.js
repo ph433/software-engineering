@@ -34,7 +34,7 @@ function copyAndSortAscending(array) {
 
 /**
  * Internal helper: computes the sum of ((x_i - mean) / sd)^power across all
- * elements in the array. Reused by findSkewness and findKurtosis.
+ * elements in the array. Used for the floating-point fallback.
  *
  * @param {number[]} array - Array of numeric values.
  * @param {number} mean - Sample mean.
@@ -44,15 +44,9 @@ function copyAndSortAscending(array) {
  */
 function sumStandardizedDeviations(array, mean, sd, power) {
     var n = findN(array);
-    var sum = findSum(array, true);
-    var count = BigInt(n);
     var total = 0;
     for (var i = 0; i < n; i++) {
-        // Subtract before converting to Number to preserve small differences.
-        var diff = typeof sum === "bigint"
-            ? Number(count * BigInt(array[i]) - sum) / n
-            : array[i] - mean;
-        var z = diff / sd;
+        var z = (array[i] - mean) / sd;
         total += Math.pow(z, power);
     }
     return total;
@@ -118,25 +112,25 @@ function findMean(array, exact = false) {
  * Reuses findN and copyAndSortAscending.
  *
  * @param {number[]} array - Array of numeric values.
- * @returns {number} Median value, or NaN if the array is empty.
+ * @param {boolean} [exact] - Keep twice the median for exact subtraction.
+ * @returns {number|Object} Median, fraction, or NaN for an empty array.
  */
-function findMedian(array) {
+function findMedian(array, exact = false) {
     var n = findN(array);
     if (n === 0) {
         return NaN;
     }
     var sorted = copyAndSortAscending(array);
     var mid = Math.floor(n / 2);
-    if (n % 2 === 1) {
-        return sorted[mid];
-    }
-    var left = sorted[mid - 1];
+    // For odd n the two indices refer to the same observation.
+    var left = sorted[Math.floor((n - 1) / 2)];
     var right = sorted[mid];
     if (Number.isSafeInteger(left) && Number.isSafeInteger(right)) {
         var pairSum = BigInt(left) + BigInt(right);
+        if (exact) return { numerator: pairSum, denominator: 2n };
         return Number(pairSum / 2n) + Number(pairSum % 2n) / 2;
     }
-    return (left + right) / 2;
+    return n % 2 === 1 ? right : (left + right) / 2;
 }
 
 /**
@@ -237,13 +231,19 @@ function findMin(array) {
  * Reuses findMax and findMin.
  *
  * @param {number[]} array - Array of numeric values.
- * @returns {number} Range of the dataset, or NaN if the array is empty.
+ * @param {boolean} [exact] - Use BigInt for the difference of safe integers.
+ * @returns {number|bigint} Range, or NaN for an empty array.
  */
-function findRange(array) {
+function findRange(array, exact = false) {
     if (findN(array) === 0) {
         return NaN;
     }
-    return findMax(array) - findMin(array);
+    var high = findMax(array);
+    var low = findMin(array);
+    if (exact && Number.isSafeInteger(high) && Number.isSafeInteger(low)) {
+        return BigInt(high) - BigInt(low);
+    }
+    return high - low;
 }
 
 /**
@@ -252,9 +252,10 @@ function findRange(array) {
  * (excluding the center median when N is odd) and reuses findMedian for Q1 & Q3.
  *
  * @param {number[]} array - Array of numeric values.
- * @returns {number} Interquartile range, or NaN if N < 2.
+ * @param {boolean} [exact] - Retain half units until display.
+ * @returns {number|Object} Interquartile range, fraction, or NaN if N < 2.
  */
-function findInterquartileRange(array) {
+function findInterquartileRange(array, exact = false) {
     var n = findN(array);
     if (n < 2) {
         return NaN;
@@ -274,9 +275,14 @@ function findInterquartileRange(array) {
         upperHalf.push(sorted[j]);
     }
 
-    var q1 = findMedian(lowerHalf);
-    var q3 = findMedian(upperHalf);
-    return q3 - q1;
+    var integers = array.every(Number.isSafeInteger);
+    var q1 = findMedian(lowerHalf, integers);
+    var q3 = findMedian(upperHalf, integers);
+    if (!integers) return q3 - q1;
+    // Both fractions have denominator 2, even for odd-length halves.
+    var difference = q3.numerator - q1.numerator;
+    if (exact) return { numerator: difference, denominator: 2n };
+    return Number(difference) / 2;
 }
 
 /**
@@ -321,29 +327,60 @@ function findVariance(array, exact = false) {
  * Matches spreadsheet STDEV.S. Reuses findVariance.
  *
  * @param {number[]} array - Array of numeric values.
- * @returns {number} Sample standard deviation, or NaN if N < 2.
+ * @param {boolean} [exact] - Defer the square root until display.
+ * @returns {number|Object} Standard deviation, exact root, or NaN if N < 2.
  */
-function findStandardDeviation(array) {
-    var variance = findVariance(array);
-    if (isNaN(variance)) {
-        return NaN;
+function findStandardDeviation(array, exact = false) {
+    var variance = findVariance(array, exact);
+    if (typeof variance === "object") {
+        return { numerator: variance.numerator, denominator: variance.denominator, rootSign: 1 };
     }
     return Math.sqrt(variance);
+}
+
+// For safe integers, sum powers of d = n*x - sum(x) without division.
+// Scaling all deviations by n cancels in skewness and kurtosis.
+function integerMoments(array, power) {
+    var sum = findSum(array, true);
+    if (typeof sum !== "bigint") return null;
+    var n = BigInt(array.length);
+    var m2 = 0n;
+    var higher = 0n;
+    for (var i = 0; i < array.length; i++) {
+        var d = n * BigInt(array[i]) - sum;
+        var square = d * d;
+        m2 += square;
+        higher += square * (power === 3 ? d : square);
+    }
+    return { n: n, m2: m2, higher: higher };
 }
 
 /**
  * Computes the sample skewness (adjusted Fisher-Pearson coefficient, matching
  * spreadsheet SKEW):
  *   g1 = [N / ((N - 1) * (N - 2))] * sum(((x_i - mean) / s)^3)
- * Reuses findN, findMean, findStandardDeviation, and sumStandardizedDeviations.
+ * Uses integerMoments for safe integers and standardized values otherwise.
  *
  * @param {number[]} array - Array of numeric values.
- * @returns {number} Sample skewness, or NaN if N < 3 or standard deviation is 0.
+ * @param {boolean} [exact] - Preserve the exact expression for display.
+ * @returns {number|Object} Sample skewness, exact form, or NaN if undefined.
  */
-function findSkewness(array) {
+function findSkewness(array, exact = false) {
     var n = findN(array);
     if (n < 3) {
         return NaN;
+    }
+
+    var m = integerMoments(array, 3);
+    if (m) {
+        if (m.m2 === 0n) return NaN;
+        var count = m.n;
+        // Store the square of the adjusted skewness and its sign separately.
+        var sign = m.higher < 0n ? -1 : 1;
+        var num = count ** 2n * (count - 1n) * m.higher ** 2n;
+        var den = (count - 2n) ** 2n * m.m2 ** 3n;
+        if (exact) return { numerator: num, denominator: den, rootSign: sign };
+        return sign * Math.sqrt(Number(num) / Number(den));
     }
 
     var mean = findMean(array);
@@ -360,15 +397,28 @@ function findSkewness(array) {
  * Computes the sample excess kurtosis (matching spreadsheet KURT):
  *   g2 = {[N * (N + 1)] / [(N - 1) * (N - 2) * (N - 3)]} * sum(((x_i - mean) / s)^4)
  *        - [3 * (N - 1)^2] / [(N - 2) * (N - 3)]
- * Reuses findN, findMean, findStandardDeviation, and sumStandardizedDeviations.
+ * Uses integerMoments for safe integers and standardized values otherwise.
  *
  * @param {number[]} array - Array of numeric values.
- * @returns {number} Sample excess kurtosis, or NaN if N < 4 or standard deviation is 0.
+ * @param {boolean} [exact] - Preserve the exact expression for display.
+ * @returns {number|Object} Sample excess kurtosis, exact form, or NaN if undefined.
  */
-function findKurtosis(array) {
+function findKurtosis(array, exact = false) {
     var n = findN(array);
     if (n < 4) {
         return NaN;
+    }
+
+    var m = integerMoments(array, 4);
+    if (m) {
+        if (m.m2 === 0n) return NaN;
+        var count = m.n;
+        // Combine the fourth moment and the sample correction before division.
+        var num = count * (count + 1n) * (count - 1n) * m.higher
+            - 3n * (count - 1n) ** 2n * m.m2 ** 2n;
+        var den = (count - 2n) * (count - 3n) * m.m2 ** 2n;
+        if (exact) return { numerator: num, denominator: den };
+        return Number(num) / Number(den);
     }
 
     var mean = findMean(array);
@@ -383,6 +433,21 @@ function findKurtosis(array) {
     return term1 - term2;
 }
 
+// Round 100 * sqrt(num / den) by comparing squares at the half-unit mark.
+// This avoids a floating-point approximation on either side of a tie.
+function roundedRootHundredths(num, den) {
+    var scaled = 10000n * num;
+    var low = 0n;
+    var high = 1n;
+    while (high * high * den <= scaled) high *= 2n;
+    while (high - low > 1n) {
+        var mid = (low + high) / 2n;
+        if (mid * mid * den <= scaled) low = mid;
+        else high = mid;
+    }
+    return 4n * scaled >= (2n * low + 1n) ** 2n * den ? low + 1n : low;
+}
+
 // Shared by the calculator and the live tests. Round ties away from zero.
 function formatTwoDecimals(value) {
     if (typeof value === "bigint") return String(value) + ".00";
@@ -390,8 +455,11 @@ function formatTwoDecimals(value) {
         var num = value.numerator;
         var den = value.denominator;
         var magnitude = num < 0n ? -num : num;
-        var cents = (magnitude * 100n + den / 2n) / den;
-        var sign = num < 0n && cents !== 0n ? "-" : "";
+        var cents = value.rootSign
+            ? roundedRootHundredths(magnitude, den)
+            : (magnitude * 100n + den / 2n) / den;
+        var negative = value.rootSign === -1 || num < 0n;
+        var sign = negative && cents !== 0n ? "-" : "";
         return sign + String(cents / 100n) + "." +
             String(cents % 100n).padStart(2, "0");
     }

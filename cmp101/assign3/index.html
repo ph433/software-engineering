@@ -66,16 +66,16 @@
             var n = findN(numbers);
             var sum = findSum(numbers, true);
             var mean = findMean(numbers, true);
-            var median = findMedian(numbers);
+            var median = findMedian(numbers, true);
             var mode = findMode(numbers);
             var max = findMax(numbers);
             var min = findMin(numbers);
-            var range = findRange(numbers);
-            var iqr = findInterquartileRange(numbers);
+            var range = findRange(numbers, true);
+            var iqr = findInterquartileRange(numbers, true);
             var variance = findVariance(numbers, true);
-            var stdDev = findStandardDeviation(numbers);
-            var skewness = findSkewness(numbers);
-            var kurtosis = findKurtosis(numbers);
+            var stdDev = findStandardDeviation(numbers, true);
+            var skewness = findSkewness(numbers, true);
+            var kurtosis = findKurtosis(numbers, true);
 
             // Present all outputs rounded to two decimal places
             document.getElementById("outN").value = formatTwoDecimals(n);

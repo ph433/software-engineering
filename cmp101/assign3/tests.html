@@ -99,16 +99,16 @@
                     N: formatTwoDecimals(findN(item.data)),
                     Sum: formatTwoDecimals(findSum(item.data, true)),
                     Mean: formatTwoDecimals(findMean(item.data, true)),
-                    Median: formatTwoDecimals(findMedian(item.data)),
+                    Median: formatTwoDecimals(findMedian(item.data, true)),
                     Mode: formatModeOutput(findMode(item.data)),
                     Max: formatTwoDecimals(findMax(item.data)),
                     Min: formatTwoDecimals(findMin(item.data)),
-                    Range: formatTwoDecimals(findRange(item.data)),
-                    IQR: formatTwoDecimals(findInterquartileRange(item.data)),
+                    Range: formatTwoDecimals(findRange(item.data, true)),
+                    IQR: formatTwoDecimals(findInterquartileRange(item.data, true)),
                     Var: formatTwoDecimals(findVariance(item.data, true)),
-                    SD: formatTwoDecimals(findStandardDeviation(item.data)),
-                    Skew: formatTwoDecimals(findSkewness(item.data)),
-                    Kurt: formatTwoDecimals(findKurtosis(item.data))
+                    SD: formatTwoDecimals(findStandardDeviation(item.data, true)),
+                    Skew: formatTwoDecimals(findSkewness(item.data, true)),
+                    Kurt: formatTwoDecimals(findKurtosis(item.data, true))
                 };
 
                 if (JSON.stringify(item.data) !== snapshot) {
@@ -179,7 +179,7 @@
             <li><strong>Sample Variance &amp; Sample Standard Deviation:</strong> Divide sum of squared deviations by <code>N - 1</code>, matching spreadsheet <code>VAR.S</code> and <code>STDEV.S</code>. Return <code>N/A</code> when <code>N &lt; 2</code>.</li>
             <li><strong>Sample Skewness:</strong> Adjusted Fisher-Pearson sample skewness <code>[N / ((N - 1)(N - 2))] &middot; &Sigma;((x<sub>i</sub> - x&#772;) / s)<sup>3</sup></code>, matching spreadsheet <code>SKEW</code>. Returns <code>N/A</code> when <code>N &lt; 3</code> or <code>s = 0</code>.</li>
             <li><strong>Sample Kurtosis (Excess):</strong> Sample excess kurtosis <code>{[N(N + 1)] / [(N - 1)(N - 2)(N - 3)]} &middot; &Sigma;((x<sub>i</sub> - x&#772;) / s)<sup>4</sup> - [3(N - 1)<sup>2</sup> / ((N - 2)(N - 3))]</code> (normal distribution = 0), matching spreadsheet <code>KURT</code>. Returns <code>N/A</code> when <code>N &lt; 4</code> or <code>s = 0</code>.</li>
-            <li><strong>Rounding:</strong> Sum, mean and sample variance use exact integer arithmetic for safe integer inputs. Numeric outputs are rounded to <strong>two decimal places</strong> for display.</li>
+            <li><strong>Rounding:</strong> For safe integer inputs, the calculator uses integer arithmetic to round numeric results to <strong>two decimal places</strong>. Exact ties round away from zero.</li>
         </ul>
     </div>
 
