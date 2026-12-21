@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assignment 3 - Statistics Calculator</title>
+
+    <link rel="stylesheet" href="../style.css">
+    <script src="statistics.js"></script>
+    <script>
+        function calculateStatistics() {
+            let input = document.getElementById("numbers").value.trim();
+            let results = document.getElementById("results");
+
+            if (input === "") {
+                alert("Please enter some numbers!");
+                results.innerHTML = "";
+                return;
+            }
+
+            let array = input.split(/[\s,]+/).filter(Boolean).map(Number);
+
+            if (array.length === 0 || array.some(n => !Number.isInteger(n))) {
+                alert("Please enter valid integers!");
+                results.innerHTML = "";
+                return;
+            }
+
+            function format(value) {
+                return Number.isFinite(value) ? value.toFixed(2) : "N/A";
+            }
+
+            let modes = findMode(array);
+            let modeResult = modes.length > 0
+                ? modes.map(format).join(", ")
+                : "No Mode";
+
+            results.innerHTML = `
+                <table border="1" cellpadding="10">
+                    <tr>
+                        <th>Statistic</th>
+                        <th>Result</th>
+                    </tr>
+                    <tr>
+                        <td>Summation</td>
+                        <td>${format(findSum(array))}</td>
+                    </tr>
+                    <tr>
+                        <td>Mean</td>
+                        <td>${format(findMean(array))}</td>
+                    </tr>
+                    <tr>
+                        <td>Median</td>
+                        <td>${format(findMedian(array))}</td>
+                    </tr>
+                    <tr>
+                        <td>Mode</td>
+                        <td>${modeResult}</td>
+                    </tr>
+                    <tr>
+                        <td>Maximum</td>
+                        <td>${format(findMax(array))}</td>
+                    </tr>
+                    <tr>
+                        <td>Minimum</td>
+                        <td>${format(findMin(array))}</td>
+                    </tr>
+                    <tr>
+                        <td>Range</td>
+                        <td>${format(findRange(array))}</td>
+                    </tr>
+                    <tr>
+                        <td>Interquartile Range</td>
+                        <td>${format(findInterquartileRange(array))}</td>
+                    </tr>
+                    <tr>
+                        <td>Variance</td>
+                        <td>${format(findVariance(array))}</td>
+                    </tr>
+                    <tr>
+                        <td>Standard Deviation</td>
+                        <td>${format(findStandardDeviation(array))}</td>
+                    </tr>
+                    <tr>
+                        <td>Skewness</td>
+                        <td>${format(findSkewness(array))}</td>
+                    </tr>
+                    <tr>
+                        <td>Kurtosis</td>
+                        <td>${format(findKurtosis(array))}</td>
+                    </tr>
+                </table>
+            `;
+        }
+</script>
+</head>
+<body>
+
+    <h1>Statistics Calculator</h1>
+
+    <p>
+        Enter a list of integers separated by spaces or commas.
+        Click Calculate to display the statistical results.
+    </p>
+    
+    <form id="statisticsForm">
+        <fieldset>
+            <legend>Data Input</legend>
+
+            <div class="form-group">
+                <label for="numbers">Enter numbers:</label>
+
+                <textarea id="numbers" rows="6" cols="50"
+                    placeholder="Example: 10, 20, 30, 40, 50"></textarea>
+            </div>
+
+            <div class="button-group">
+                <button type="button" class="btn-primary"
+                    onclick="calculateStatistics()">
+                    Calculate
+                </button>
+
+                <button type="reset" class="btn-reset"
+                    onclick="document.getElementById('results').innerHTML = '';">
+                    Clear
+                </button>
+            </div>
+        </fieldset>
+    </form>
+
+    <h2>Results</h2>
+
+    <div id="results"></div>
+
+    <hr>
+
+    <h2>Additional Links</h2>
+
+    <ul>
+        <li>
+            <a href="testing.html">View Unit Testing Results</a>
+        </li>
+
+        <li>
+            <a href="statistics.js">View Statistics Library</a>
+        </li>
+
+        <li>
+            <a href="../index.html">Back to ePortfolio</a>
+        </li>
+    </ul>
+
+</body>
+</html>

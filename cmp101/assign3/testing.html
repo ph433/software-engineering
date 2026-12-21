@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unit Testing - Assignment 3</title>
+
+    <link rel="stylesheet" href="../style.css">
+    <script src="statistics.js"></script>
+
+    <style>
+        .pass {
+            color: green;
+            font-weight: bold;
+        }
+
+        .fail {
+            color: red;
+            font-weight: bold;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+        }
+
+        th, td {
+            border: 1px solid #ccc;
+            padding: 10px;
+            text-align: center;
+        }
+
+        th {
+            background-color: #234567;
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Unit Testing Results</h1>
+
+    <p>
+        This page compares calculated results with independently
+        calculated expected values using three different datasets.
+    </p>
+
+    <p>
+        Results are rounded to two decimal places.
+        N/A indicates an undefined statistic.
+    </p>
+
+    <div id="testResults"></div>
+
+    <a href="index.html">Back to Statistics Calculator</a>
+
+    <script>
+        const tests = [
+            {
+                title: "Test 1 - Negative Numbers and Multiple Modes",
+                data: [4, -9, 1, -4, 9, -1, 4, -4],
+                expected: [
+                    "0.00", "0.00", "0.00", "-4.00, 4.00",
+                    "9.00", "-9.00", "18.00", "8.00",
+                    "32.57", "5.71", "0.00", "-0.33"
+                ]
+            },
+            {
+                title: "Test 2 - All Identical Numbers",
+                data: [7, 7, 7, 7, 7],
+                expected: [
+                    "35.00", "7.00", "7.00", "7.00",
+                    "7.00", "7.00", "0.00", "0.00",
+                    "0.00", "0.00", "N/A", "N/A"
+                ]
+            },
+            {
+                title: "Test 3 - Repeated Zeros and an Outlier",
+                data: [0, 0, 0, 0, 10],
+                expected: [
+                    "10.00", "2.00", "0.00", "0.00",
+                    "10.00", "0.00", "10.00", "5.00",
+                    "20.00", "4.47", "2.24", "5.00"
+                ]
+            }
+        ];
+
+        const names = [
+            "Summation",
+            "Mean",
+            "Median",
+            "Mode",
+            "Maximum",
+            "Minimum",
+            "Range",
+            "Interquartile Range",
+            "Variance",
+            "Standard Deviation",
+            "Skewness",
+            "Kurtosis"
+        ];
+
+        function format(value) {
+            if (Number.isNaN(value)) {
+                return "N/A";
+            }
+
+            if (Math.abs(value) < 0.0000001) {
+                return "0.00";
+            }
+
+            return value.toFixed(2);
+        }
+
+        let output = "";
+        let passed = 0;
+
+        for (let test of tests) {
+            let array = test.data;
+            let modes = findMode(array);
+
+            let actual = [
+                format(findSum(array)),
+                format(findMean(array)),
+                format(findMedian(array)),
+                modes.length > 0
+                    ? modes.map(format).join(", ")
+                    : "No Mode",
+                format(findMax(array)),
+                format(findMin(array)),
+                format(findRange(array)),
+                format(findInterquartileRange(array)),
+                format(findVariance(array)),
+                format(findStandardDeviation(array)),
+                format(findSkewness(array)),
+                format(findKurtosis(array))
+            ];
+
+            output += `<h2>${test.title}</h2>`;
+            output += `<p><strong>Input:</strong>
+                       ${array.join(", ")}</p>`;
+
+            output += `
+                <table>
+                    <tr>
+                        <th>Statistic</th>
+                        <th>Expected</th>
+                        <th>Actual</th>
+                        <th>Status</th>
+                    </tr>
+            `;
+
+            for (let i = 0; i < names.length; i++) {
+                let success = actual[i] === test.expected[i];
+
+                if (success) {
+                    passed++;
+                }
+
+                output += `
+                    <tr>
+                        <td>${names[i]}</td>
+                        <td>${test.expected[i]}</td>
+                        <td>${actual[i]}</td>
+                        <td class="${success ? 'pass' : 'fail'}">
+                            ${success ? "PASS" : "FAIL"}
+                        </td>
+                    </tr>
+                `;
+            }
+
+            output += "</table>";
+        }
+
+        output += `<h2>Total Passed: ${passed} / 36</h2>`;
+
+        document.getElementById("testResults").innerHTML = output;
+    </script>
+</body>
+</html>
