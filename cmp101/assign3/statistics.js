@@ -1,3 +1,8 @@
+// N - Number of elements
+function findN(array) {
+    return array.length;
+}
+
 // 1. Summation - Tính tổng
 function findSum(array) {
     let sum = 0;
